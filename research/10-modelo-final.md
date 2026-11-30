@@ -1,73 +1,128 @@
 # Guía para redactar: el modelo final y su evaluación en test
 
-**Idea central de la sección:** fijaste la receta del modelo final y la guardaste en git antes de mirar el test, y después evaluaste una sola vez. Resultado: macro-F1 de 0,886 en Kepler, 0,928 en K2 y 0,720 en TESS. En LOMO, el test dio lo mismo que validación, así que lo medido antes no estaba inflado.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Escribiste la **receta completa del modelo final** y la guardaste en git (commit `05a737a`) **antes** de mirar el test. Después evaluaste **una sola vez**. Resultado (macro-F1): **Kepler 0,886, K2 0,928, TESS 0,720**. Y en LOMO, el test dio lo mismo que la validación: lo que mediste antes **no estaba inflado**.
 
-**Por qué se hizo.**
-- El test es la única medida honesta de cómo funcionará el modelo con datos nuevos, pero solo si no influye en ninguna decisión.
-- Si se mira, se cambia algo y se vuelve a mirar, deja de valer.
-- Por eso había que cerrar la receta antes y gastar el test una sola vez.
+Si el lector solo se queda con una frase: *«fijé la receta antes de ver el examen, y el examen confirmó lo que ya había medido»*.
 
-**Cómo se hizo.**
-- Se escribió y commiteó la receta completa (commit `05a737a`): modelo, entrada, datos, configuración, semillas y regla de decisión.
-- Se entrenó con train + val y 5 semillas, promediando las probabilidades.
-- Se evaluó de dos maneras:
-  1. el modelo final en el test de cada misión;
-  2. la misma receta en LOMO, en el test de cada misión excluida.
+## Cómo está organizada la sección
 
-**Qué se buscaba conseguir.** Las cifras oficiales del proyecto, y comprobar si la fase de portabilidad estaba inflada por haber probado muchas variantes.
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-## Qué contar, en orden
+---
 
-1. **Por qué se fija la receta antes** (el argumento de arriba). Muestra madurez metodológica.
-   - **Por dónde tirar:**
-     - Usa la analogía del preregistro: fijar la receta antes de ver el test evita ajustarla al resultado.
-2. **La receta, y el porqué de cada elemento:**
-   - CNN de dos ramas tipo AstroNet (la mejor de la fase 2);
-   - solo las vistas, sin profundidad (aportaba +0,003 y delata la misión);
-   - Kepler + K2 + TESS juntos (juntar misiones funciona mejor que ajustar fino);
-   - TESS con 1 sector;
-   - base 16 y dropout 0,5, elegidos en val;
-   - 5 semillas promediadas (como ExoMiner++ y AstroNet-K2);
-   - la clase más probable como decisión (corregir la mezcla de clases empeoraba);
-   - alcance: clasificador de señales ya detectadas (por lo visto con BLS).
-   - **Por dónde tirar:**
-     - Haz una tabla «elemento / motivo / sección donde se decidió». Así la sección resume todo el proyecto.
-3. **Resultado por telescopio:**
-   - Kepler 0,886 [0,867–0,906], K2 0,928 [0,858–0,983], TESS 0,720 [0,661–0,772]; media 0,845.
-   - Kepler y K2 suben respecto a val (más datos y 5 semillas); TESS baja un poco (0,779 → 0,720), dentro del IC.
-   - K2 solo tiene 81 estrellas de test.
-   - **Por dónde tirar:**
-     - Pon la tabla con IC y comenta la variación entre val y test: por qué está dentro de lo esperable.
-     - Advierte del tamaño de K2 antes de que el lector saque conclusiones.
-4. **La matriz de confusión:**
-   - El fallo dominante: en TESS, 34 de 89 FP se predicen como planeta.
-   - «Sin señal» va muy bien (F1 0,92–0,96).
-   - El problema difícil es planeta frente a FP.
-   - **Por dónde tirar:**
-     - Muestra la matriz normalizada por misión, nombra el error dominante y enlaza con el análisis de errores (sección 11).
-5. **LOMO en test:**
-   - PR-AUC 0,906 (Kepler), 0,961 (K2) y 0,761 (TESS), igual que en val.
-   - Mensaje: la fase de portabilidad no estaba inflada.
-   - Coste de no ver la misión en PR-AUC: Kepler 0,947 → 0,906, K2 0,972 → 0,961, TESS 0,816 → 0,761.
-   - **Por dónde tirar:**
-     - Explica qué demuestra: que las decisiones tomadas con validación no estaban sobreajustadas.
-6. **La métrica que importa para candidatos** (puente con la validación prospectiva):
-   - Planeta frente a FP en el test de TESS: ROC-AUC 0,803 y PR-AUC 0,766.
-   - Con un 90 % de precisión, recupera el 34 % de los planetas.
-   - Conclusión: el modelo prioriza, no confirma.
-   - **Por dónde tirar:**
-     - Explica el compromiso precisión–recall con la curva PR.
-     - Tradúcelo al usuario: un astrónomo con poco tiempo de telescopio quiere una lista corta y fiable.
+## 1. Por qué fijar la receta antes de mirar el test
 
-## Conceptos que conviene explicar al lector
+**Qué hiciste.** Escribiste y commiteaste todo: modelo, entrada, datos, configuración, semillas y regla de decisión. Solo después miraste el test.
 
-- **Conjunto de test reservado.**
-- **Ensemble de semillas.**
-- **Matriz de confusión.**
-- **Intervalo de confianza por bootstrap.**
-- **Precisión y recall** a un umbral dado.
+**Por qué.** El test es la única medida honesta de cómo funcionará el modelo con datos nuevos, **pero solo si no influye en ninguna decisión**. Si miras, cambias algo y vuelves a mirar, ya lo has usado para ajustar.
+
+Es como el **preregistro** en ciencia: dices qué vas a hacer antes de ver los resultados, así no puedes ajustarlo al resultado.
+
+**Para escribirlo.**
+- Frase para arrancar: *«Antes de evaluar en test, fijé por escrito la receta completa del modelo y la registré en el repositorio (commit 05a737a). El objetivo es que…»*
+
+---
+
+## 2. La receta, y el porqué de cada elemento
+
+**Qué hiciste.** Esta tabla resume casi todo el proyecto: cada elemento viene de una decisión anterior.
+
+| Elemento | Motivo | Se decidió en |
+|---|---|---|
+| CNN de dos ramas tipo AstroNet | la mejor de la escalera de modelos | 06 |
+| Solo las vistas, **sin profundidad** | la profundidad aportaba +0,003 y delata la misión | 07 |
+| Kepler + K2 + TESS juntos | juntar misiones funciona mejor que ajustar fino | 07, 08 |
+| TESS con 1 sector | *(completa el motivo con tus notas: 2 sectores mejoraba +0,034 en la sección 07)* | 07 |
+| Base 16 y dropout 0,5 | elegidos en validación | 06 |
+| 5 semillas promediadas | reduce la varianza (como ExoMiner++ y AstroNet-K2) | 06, 08 |
+| Decisión = clase más probable | corregir la mezcla de clases empeoraba | 07 |
+| Alcance: clasificador de señales ya detectadas | por lo visto con BLS | 09 |
+
+*(«Base 16» = número de filtros de la primera capa convolucional; «dropout 0,5» = durante el entrenamiento se apaga al azar la mitad de las neuronas para evitar sobreajuste. Compruébalo en `final_model.py` si quieres citarlo.)*
+
+**Cómo se entrenó.** Con train + val juntos y 5 semillas, promediando las probabilidades.
+
+**Para escribirlo.** Pon la tabla y una frase por fila.
+
+---
+
+## 3. Resultado en test por telescopio
+
+**Qué salió** (macro-F1 con IC 95 %):
+
+| Misión | Test | Respecto a validación |
+|---|---|---|
+| Kepler | 0,886 [0,867–0,906] | sube |
+| K2 | 0,928 [0,858–0,983] | sube |
+| TESS | 0,720 [0,661–0,772] | baja (val 0,779) |
+| **Media** | **0,845** | |
+
+**Cómo leerlo.**
+- Kepler y K2 **suben** respecto a validación: el modelo final se entrenó con más datos (train + val) y 5 semillas.
+- TESS **baja** un poco (0,779 → 0,720), pero dentro del intervalo de confianza: es variación esperable.
+- **K2 tiene solo 81 estrellas** de test: su intervalo es muy ancho, no saques conclusiones finas.
+
+**Para escribirlo.** Tabla con IC, comenta la variación val → test y avisa del tamaño de K2.
+
+---
+
+## 4. La matriz de confusión
+
+**Qué es.** Una tabla que cruza la clase real con la predicha. La diagonal son los aciertos; fuera de ella, los errores y de qué tipo son.
+
+**Qué salió.**
+- «Sin señal» va muy bien (F1 0,92–0,96).
+- El fallo dominante: en TESS, **34 de 89 FP** se predicen como planeta.
+- Lo difícil sigue siendo **planeta frente a FP**.
+
+**Para escribirlo.** Muestra la matriz normalizada por misión, nombra el error dominante y enlaza con el análisis de errores (sección 11).
+
+---
+
+## 5. LOMO en test: ¿estaba inflada la fase de portabilidad?
+
+**Qué hiciste.** Repetiste la misma receta en LOMO, evaluando cada vez en el test de la misión excluida.
+
+**Qué salió** (PR-AUC):
+
+| Misión | Viéndola (test) | Sin verla (LOMO, test) | LOMO en val (sección 07) |
+|---|---|---|---|
+| Kepler | 0,947 | 0,906 | 0,894 |
+| K2 | 0,972 | 0,961 | 0,927 |
+| TESS | 0,816 | 0,761 | 0,764 |
+
+**Mensaje.** El test da lo mismo (o algo mejor) que la validación. Las decisiones que tomaste con validación **no estaban sobreajustadas**.
+
+**Para escribirlo.** Explica qué demuestra en dos frases.
+
+---
+
+## 6. La métrica que importa para buscar candidatos
+
+**Qué salió.** Solo planeta frente a FP, en el test de TESS:
+- ROC-AUC 0,803 y PR-AUC 0,766.
+- Si exiges un **90 % de precisión**, recupera el **34 % de los planetas**.
+
+**Qué significa.** El modelo **prioriza, no confirma**. Un astrónomo con poco tiempo de telescopio quiere una **lista corta y fiable**: el modelo le da un tercio de los planetas con 9 de cada 10 aciertos.
+
+**Para escribirlo.**
+- Explica el compromiso precisión–recall con la curva PR: si exiges más precisión, recuperas menos planetas.
+- Tradúcelo al usuario real.
+
+---
+
+## Glosario rápido
+
+- **Test reservado:** datos que no se usan para ninguna decisión, solo para la medida final.
+- **Preregistro:** fijar el plan antes de ver los resultados.
+- **Ensemble de semillas:** promediar varios modelos iguales entrenados con distinta semilla.
+- **Matriz de confusión:** clase real frente a clase predicha.
+- **Intervalo de confianza por bootstrap:** rango en el que probablemente está la cifra real.
+- **Precisión:** de los que el modelo llama planeta, cuántos lo son.
+- **Recall:** de los planetas reales, cuántos encuentra.
+- **Dropout:** apagar neuronas al azar al entrenar para evitar sobreajuste.
 
 ## Datos clave para citar
 
@@ -75,15 +130,15 @@ Test 0,886 / 0,928 / 0,720 (media 0,845) · PR-AUC 0,947 / 0,972 / 0,816 · LOMO
 
 ## Figuras
 
-**Resultado en test con intervalos:**
+**Resultado en test con intervalos** (punto 3):
 
 ![Test final](../docs/figuras/f15_test_final.png)
 
-**Matriz de confusión en test:**
+**Matriz de confusión en test** (punto 4):
 
 ![Confusión test](../docs/figuras/f16_confusion_final_test.png)
 
-**Portabilidad (la barra más oscura es este modelo final):**
+**Portabilidad** (punto 5; la barra más oscura es este modelo final):
 
 ![LOMO](../docs/figuras/f12_lomo.png)
 

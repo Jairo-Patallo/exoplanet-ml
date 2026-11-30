@@ -1,108 +1,222 @@
-# Guía para redactar: análisis exploratorio de los datos
+# Guía para redactar: análisis exploratorio de los datos (EDA)
 
-**Idea central de la sección:** antes de entrenar, exploraste los datos y descubriste que se podía «acertar» sin mirar la curva, solo con qué columnas faltan o de qué misión viene la estrella. Esto justifica la decisión más importante del proyecto: usar solo la curva de luz.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Antes de entrenar ningún modelo miraste los datos a fondo y descubriste una trampa: **se podía adivinar si una señal era planeta o falso positivo sin mirar la curva de luz**, solo sabiendo qué columnas del catálogo estaban vacías o de qué telescopio venía. Por eso decidiste que el modelo usaría **solo la curva de luz**. Esa es la decisión más importante del proyecto y esta sección la justifica.
 
-**Por qué se hizo.** Un modelo solo es tan bueno como los datos con los que aprende. El dataset de partida mezcla tres telescopios muy distintos, con etiquetas de distinto origen y muchas columnas del catálogo de la estrella. Antes de entrenar nada había que responder tres preguntas:
-- ¿Están bien los datos o hay errores que el modelo aprendería como si fueran ciertos?
-- ¿Hay pistas falsas (atajos) que permitan acertar sin entender la física?
-- ¿Qué información distingue de verdad un planeta de un falso positivo, y se comporta igual en las tres misiones?
+Si el lector solo se queda con una frase, que sea esta: *«un modelo puede sacar buena nota aprendiendo de qué telescopio viene cada estrella, sin entender nada de física; por eso solo uso la curva»*.
 
-Sin este paso, cualquier resultado posterior podría ser un espejismo: un modelo con buena nota que en realidad solo ha aprendido de qué telescopio viene cada estrella.
+## Cómo está organizada la sección
 
-**Cómo se hizo.**
-- Solo con la parte de entrenamiento, para no contaminar la evaluación.
-- Primero se revisó la calidad (valores imposibles, columnas vacías).
-- Después se midió, variable a variable y misión a misión, cuánto separa planetas de falsos positivos, usando el AUC (independiente de umbrales y escalas).
-- Se entrenaron modelos «tramposos» que solo ven qué columnas faltan o la misión, para cuantificar los atajos.
-- Por último se probaron las reglas físicas clásicas de los astrónomos y una PCA de la forma de las curvas, para ver si la diferencia entre clases es simple o compleja.
+Cada punto de abajo tiene el mismo esquema:
 
-**Qué se buscaba conseguir.** Fijar un listón honesto que el modelo tuviera que superar y decidir qué información podía usar el modelo. Esa decisión (solo la curva) condiciona todo el proyecto.
+- **Qué hiciste:** lo que hiciste, contado sin jerga.
+- **Por qué:** qué problema resolvía.
+- **Qué salió:** los números que puedes citar.
+- **Para escribirlo:** las preguntas que tu texto debe responder y una frase para arrancar (cámbiala a tu estilo).
 
-## Qué contar, en orden
+---
 
-1. **De dónde vienen los datos.**
-   - Dataset de Hugging Face *exoplanet-transit-detection*: señales de Kepler, K2 y TESS etiquetadas como planeta, falso positivo o sin señal.
-   - Menciona la regla que seguiste: solo exploraste train (18 853 estrellas), val solo para los tests de atajo y el test no se tocó. Muestra rigor desde el principio.
-   - **Por dónde tirar:**
-     - Abre situando al lector: qué es una «señal» (estrella + efeméride) y qué significan las tres clases.
-     - Apóyate en la figura de la muestra para comentar el desequilibrio entre misiones (Kepler domina) y entre clases.
-     - Responde a «¿por qué no mirar el test?»: decidir con el test es usar información que en la realidad no tendrías.
+## 1. De dónde vienen los datos
 
-2. **Cómo mediste si una variable separa planetas de falsos positivos.**
-   - Explica el AUC de Mann-Whitney con una frase sencilla (ver «Conceptos» abajo).
-   - Explica por qué todo se mira por misión: son telescopios distintos y mezclarlos engaña (efecto Simpson, que aparece en el punto 5).
-   - **Por dónde tirar:**
-     - Da un ejemplo numérico: un AUC de 0,70 significa que en el 70 % de las parejas planeta–FP el planeta tiene el valor mayor.
-     - Justifica por qué AUC y no diferencia de medias: no depende de la escala ni de valores extremos, así que se puede comparar entre variables.
-     - Deja anunciado que mirar por misión cambia las conclusiones (lo demostrarás en el punto 5).
+**Qué hiciste.** Usaste el dataset de Hugging Face *exoplanet-transit-detection*. Cada fila es una **señal**: una estrella más una efeméride (el periodo y el momento en que ocurre el tránsito). Cada señal tiene una de tres etiquetas:
+- **planeta** (confirmado o candidato fiable),
+- **falso positivo (FP)**: hay una bajada de brillo, pero no es un planeta (p. ej. una binaria eclipsante),
+- **sin señal**: no hay tránsito.
 
-3. **Problemas de calidad que encontraste.**
-   - Pocos errores de catálogo (duraciones ≤ 0, profundidades > 100 %).
-   - El llamativo: 28 «planetas» con radio > 100 radios terrestres. Júpiter mide ~11, así que es imposible: etiqueta mala o radio estelar mal medido. Enlaza con la limpieza de la sección de etiquetas (umbral de 22).
-   - El artefacto de los bordes de las vistas del dataset: se llevaba el 67 % de la varianza en la PCA. Más tarde desapareció con tu propio plegado.
-   - **Por dónde tirar:**
-     - Ordena de menos a más grave y, para cada problema, sigue el esquema: qué viste → por qué importa al modelo → qué hiciste.
-     - Idea a transmitir: un modelo aprende los errores de los datos como si fueran física.
+Vienen de tres telescopios: Kepler, K2 y TESS.
 
-4. **El hallazgo principal: el atajo de los valores faltantes.** Es el punto fuerte de la sección; dale espacio.
-   - En TESS siempre faltan la masa, la metalicidad y el ruido; en K2, el ruido. La masa falta más en planetas (59 %) que en FP (23 %).
-   - Experimento: modelos que no ven ningún valor físico.
-     - Solo «qué columnas faltan»: macro-F1 0,687 en *vetting*.
-     - Solo «de qué misión viene»: también 0,687.
-     - Dummy: 0,384.
-   - **Conclusión a transmitir:** los valores faltantes son la misión disfrazada.
-   - **Consecuencia:**
-     - el listón real es 0,687, no 0,384;
-     - se decide no usar nada del catálogo, solo la curva.
-   - **Por dónde tirar:**
-     - Estructúralo como un mini experimento: observación (figura de faltantes) → hipótesis (falta = misión) → prueba (modelos tramposos) → conclusión.
-     - Explica qué pasaría en la realidad: en un telescopio nuevo el patrón de faltantes es otro y el modelo fallaría sin avisar.
-     - Usa la figura de fuga de misión para decir que el problema no desaparece del todo con solo la curva: por eso hace falta el protocolo LOMO (sección 03).
+Toda la exploración se hizo **solo con la parte de entrenamiento** (18 853 estrellas). La validación solo se usó para los «modelos tramposos» del punto 4 y el test no se tocó.
 
-5. **Qué variables separan y el efecto Simpson.**
-   - Ejemplo estrella, la profundidad: con todo junto no separa (AUC 0,50); dentro de cada misión sí, pero con signos opuestos (en Kepler y K2 los FP son más profundos, en TESS al revés).
-   - La magnitud también engaña: parece útil, pero es porque las estrellas de TESS son más brillantes.
-   - Variables que se comportan igual en las tres misiones: duración/periodo, forma de entrada y salida, temperatura y periodo.
-   - **Por dónde tirar:**
-     - Empieza por la figura de histogramas: profundidad global sin separar frente a profundidad por misión.
-     - Si tienes una explicación física de los signos opuestos, dala; si no, preséntalo como hallazgo y su consecuencia práctica (no mezclar misiones al analizar).
-     - Cierra destacando las variables estables entre misiones: son las que tienen sentido físico y deberían ser portables.
+**Por qué.** Si miras el test para tomar decisiones, el test deja de ser una prueba honesta: es como ver el examen antes de estudiar.
 
-6. **Reglas físicas clásicas** (opcional, pero queda bien porque conecta con la astronomía).
-   - Regla del 2 % de profundidad: precisión 0,75.
-   - Mejor el radio implícito R★·√δ > 22 R⊕: precisión 0,86.
-   - La más precisa, la densidad estelar desde el tránsito (Seager y Mallén-Ornelas): precisión 0,94, pero detecta solo ~1 de cada 10 FP.
-   - La forma U frente a V detecta el 36 % de los FP.
-   - Cuenta el problema de los tests par/impar y secundario: no estaban calibrados (las vistas del dataset no estaban centradas, más el ruido rojo). Con el plegado propio, el secundario se arregla y el par/impar no; se resolvió en la sección de tránsitos individuales.
-   - **Por dónde tirar:**
-     - Para cada regla, una frase con su lógica física (un planeta no puede ser mayor que ~2 radios de Júpiter; la densidad estelar del tránsito debe coincidir con la de la estrella).
-     - Patrón a remarcar: precisión alta pero cobertura baja. Las reglas descartan lo obvio y dejan la mayoría sin resolver, lo que motiva el ML.
+**Qué salió.** Kepler domina la muestra y las clases no están equilibradas (ver figura de la muestra).
 
-7. **La forma de la curva y la PCA.**
-   - Los FP tienen el fondo más en V y los planetas más en U, pero ninguna componente separa sola (AUC 0,56–0,62).
-   - Mensaje: la diferencia existe, pero es sutil y no lineal. Eso justifica pasar a redes convolucionales (puente con la sección de modelos).
-   - **Por dónde tirar:**
-     - Describe la figura: qué es la forma media de cada clase y qué recoge cada componente de la PCA.
-     - Explica por qué «sutil y no lineal» apunta a una CNN: detecta patrones locales (pendiente de entrada, fondo en V) en cualquier posición.
+**Para escribirlo.**
+- ¿Qué es una señal y qué significan las tres clases?
+- ¿Cuántos datos hay de cada misión y clase? (comenta la figura)
+- ¿Por qué solo miraste train?
+- Frase para arrancar: *«Los datos proceden del dataset exoplanet-transit-detection, que reúne señales de tres misiones espaciales: Kepler, K2 y TESS. Cada señal…»*
 
-8. **Cierre: qué decisiones salen de aquí.**
-   - Listón real de 0,687.
-   - Métricas siempre por misión.
-   - Solo la curva como entrada.
-   - Limpiar los planetas imposibles.
-   - **Por dónde tirar:**
-     - Escríbelo como lista de decisiones, cada una con su motivo y la sección donde se aplica.
-     - Termina con una frase de transición a la sección 03: si el modelo puede reconocer la misión, hay que evaluarlo en misiones que no ha visto.
+---
 
-## Conceptos que conviene explicar al lector
+## 2. Cómo mediste si una variable sirve para distinguir planetas de FP
 
-- **AUC:** probabilidad de que un planeta al azar tenga un valor mayor que un FP al azar. 0,5 significa que no separa, y cuanto más lejos de 0,5, mejor.
-- **Macro-F1:** media del F1 de cada clase, todas con el mismo peso; no basta con acertar la clase más numerosa.
-- **Atajo:** una pista que delata la clase sin tener que ver con la física.
-- **Efecto Simpson:** una relación que aparece al juntar grupos y desaparece, o se invierte, dentro de cada grupo.
-- **Ruido rojo:** ruido con variaciones lentas, no independiente punto a punto; hace que los tests estadísticos clásicos exageren.
+**Qué hiciste.** Para cada variable del catálogo (profundidad del tránsito, duración, temperatura de la estrella…) querías saber: *¿esta variable, por sí sola, ayuda a distinguir un planeta de un falso positivo?* Para medirlo usaste el **AUC**.
+
+**El AUC explicado con un ejemplo.** Imagina que coges un planeta al azar y un FP al azar y comparas su profundidad. El AUC responde: *¿en qué porcentaje de esas parejas el planeta tiene el valor más alto?*
+
+Ejemplo de juguete con 3 planetas y 2 FP:
+
+| | Profundidad |
+|---|---|
+| Planeta A | 5 |
+| Planeta B | 8 |
+| Planeta C | 2 |
+| FP X | 4 |
+| FP Y | 9 |
+
+Hay 3 × 2 = 6 parejas planeta–FP. El planeta gana en A>X, B>X → 2 de 6. AUC = 2/6 ≈ 0,33.
+
+Cómo se lee:
+- **AUC = 0,5** → la variable no sirve: es como tirar una moneda.
+- **AUC cerca de 1** → los planetas casi siempre tienen valores más altos.
+- **AUC cerca de 0** → también separa, pero al revés (los FP tienen valores más altos). Lo que importa es **cuánto se aleja de 0,5**.
+
+**¿Y qué pinta «Mann-Whitney»?** Es el nombre del test estadístico clásico que hace exactamente ese recuento de parejas. El AUC es su resultado dividido entre el número de parejas. No hace falta que entres en fórmulas: basta con decir que el AUC «se calcula con el estadístico de Mann-Whitney», y citar el ejemplo.
+
+**Por qué el AUC y no, por ejemplo, la diferencia de medias.**
+- No depende de las unidades: puedes comparar una variable en días con otra en grados.
+- No le afectan los valores extremos: solo mira quién es mayor, no por cuánto.
+- No necesitas elegir un umbral.
+
+**Por qué todo se calculó por misión.** Kepler, K2 y TESS son telescopios distintos (sensibilidad, tipo de estrellas, tiempo de observación). Si los mezclas, puedes ver relaciones que no existen dentro de ninguno de ellos. Esto lo demuestras en el punto 5 (efecto Simpson).
+
+**Para escribirlo.**
+- ¿Qué pregunta querías responder para cada variable?
+- ¿Qué es el AUC? (usa el ejemplo de las parejas, o uno tuyo)
+- ¿Por qué el AUC y no otra cosa?
+- ¿Por qué por misión? (anuncia que lo verás en el punto 5)
+- Frase para arrancar: *«Para saber si una variable ayuda por sí sola a distinguir planetas de falsos positivos, utilicé el AUC. La idea es sencilla: si tomo al azar un planeta y un falso positivo…»*
+
+---
+
+## 3. Problemas de calidad que encontraste
+
+**Qué hiciste.** Buscaste valores imposibles o raros en los datos.
+
+**Qué salió** (de menos a más grave):
+1. **Pocos errores de catálogo:** duraciones ≤ 0 y profundidades > 100 % (una estrella no puede perder más del 100 % de su luz).
+2. **28 «planetas» con radio > 100 radios terrestres.** Júpiter mide unos 11, así que es físicamente imposible: o la etiqueta está mal o el radio de la estrella está mal medido. Más adelante se limpian (umbral de 22 radios terrestres, sección 04).
+3. **Un artefacto en los bordes de las curvas del dataset:** las curvas ya plegadas que traía el dataset tenían algo raro en los extremos que se llevaba el 67 % de la variación en la PCA (punto 7). No era física, era un defecto del procesado. Desapareció cuando hiciste tu propio plegado.
+
+**Por qué importa.** Un modelo aprende los errores de los datos como si fueran física. Si hay planetas «gigantes» imposibles, el modelo aprende que existen planetas así.
+
+**Para escribirlo.** Para cada problema, tres frases: **qué viste → por qué le afecta al modelo → qué hiciste.**
+- Frase para arrancar: *«El primer paso fue comprobar si los datos tenían errores que el modelo pudiera aprender como si fueran ciertos.»*
+
+---
+
+## 4. El hallazgo principal: el atajo de los valores faltantes
+
+*Es el punto más importante de la sección; dale espacio.*
+
+**Qué viste.** Algunas columnas del catálogo están vacías según el telescopio:
+- En TESS **siempre** faltan la masa de la estrella, la metalicidad y el ruido.
+- En K2 falta el ruido.
+- La masa falta más en planetas (59 %) que en FP (23 %).
+
+**Tu sospecha.** Si una columna vacía delata el telescopio, y cada telescopio tiene una proporción distinta de planetas y FP, el modelo podría acertar solo mirando qué columnas faltan, sin entender nada.
+
+**Cómo lo comprobaste.** Entrenaste modelos «tramposos» a los que no les diste ningún valor físico:
+
+| Modelo | Qué ve | Macro-F1 |
+|---|---|---|
+| Dummy | nada (referencia mínima) | 0,384 |
+| Tramposo 1 | solo qué columnas están vacías | 0,687 |
+| Tramposo 2 | solo de qué misión viene | 0,687 |
+
+(*Macro-F1*: la media de lo bien que acierta cada clase, dando a todas el mismo peso. «Vetting» = la tarea de separar planeta de FP.)
+
+**Conclusión.** Los dos tramposos sacan **exactamente la misma nota**: los valores faltantes son **la misión disfrazada**. Un modelo que viera el catálogo aprendería «si es de TESS, probablemente es X», no física.
+
+**Consecuencias.**
+- El listón real a superar es **0,687**, no 0,384. Un modelo que saque 0,65 parece bueno frente al dummy, pero es peor que adivinar el telescopio.
+- Se decide **no usar nada del catálogo: solo la curva de luz**.
+- En un telescopio nuevo el patrón de columnas vacías sería otro y el modelo fallaría sin avisar.
+- Ojo: incluso solo con la curva, un modelo puede adivinar la misión (figura de fuga de misión). Por eso más tarde se evalúa en misiones que el modelo no ha visto (protocolo LOMO, sección 03).
+
+**Para escribirlo.** Cuéntalo como un mini experimento: **observación → sospecha → prueba → conclusión.**
+- Frase para arrancar: *«Al revisar los valores faltantes encontré un patrón llamativo: en TESS faltaban siempre las mismas columnas…»*
+
+---
+
+## 5. Qué variables separan, y el efecto Simpson
+
+**Qué es el efecto Simpson.** Cuando juntas grupos distintos, una relación puede desaparecer o invertirse respecto a lo que pasa dentro de cada grupo.
+
+**El ejemplo: la profundidad del tránsito.**
+- Con las tres misiones juntas: AUC 0,50 → parece que no sirve para nada.
+- Mirando cada misión por separado sí separa, pero **en sentidos opuestos**: en Kepler y K2 los FP son más profundos (en K2, AUC 0,07); en TESS es al revés (AUC 0,59).
+- Al mezclar, los dos efectos se cancelan y parece que no hay nada.
+
+**Otro engaño: la magnitud (brillo de la estrella).** Parece que separa, pero solo porque las estrellas de TESS son más brillantes y TESS tiene otra proporción de clases. Es otra vez la misión disfrazada.
+
+**Variables que se comportan igual en las tres misiones:** relación duración/periodo, forma de la entrada y salida del tránsito, temperatura de la estrella y periodo. Son las que tienen sentido físico y deberían funcionar en cualquier telescopio.
+
+**Para escribirlo.**
+- Explica el efecto Simpson con una frase.
+- Usa la figura de histogramas: profundidad global (no separa) frente a profundidad por misión (separa al revés).
+- Si no tienes explicación física de los signos opuestos, preséntalo como hallazgo y da la consecuencia práctica: **nunca mezclar misiones al analizar**.
+- Cierra con las variables estables.
+- Frase para arrancar: *«Un resultado sorprendente apareció con la profundidad del tránsito…»*
+
+---
+
+## 6. Reglas físicas clásicas (opcional, pero conecta con la astronomía)
+
+**Qué hiciste.** Probaste las reglas sencillas que usan los astrónomos para descartar falsos positivos, para ver hasta dónde llegan sin ML.
+
+| Regla | Lógica física | Precisión | Comentario |
+|---|---|---|---|
+| Profundidad > 2 % → FP | una bajada tan grande suele ser una estrella, no un planeta | 0,75 | |
+| Radio implícito R★·√δ > 22 R⊕ → FP | un planeta no puede medir más de ~2 Júpiter | 0,86 | |
+| Densidad estelar desde el tránsito (Seager y Mallén-Ornelas) | la densidad de la estrella deducida del tránsito debe coincidir con la real | 0,94 | pero solo detecta ~1 de cada 10 FP |
+| Forma U frente a V | los eclipses de estrellas tienen forma de V | — | detecta el 36 % de los FP |
+
+(*Precisión*: de los que la regla marca como FP, cuántos lo son de verdad.)
+
+**Patrón a destacar.** Las reglas aciertan mucho **cuando dicen algo**, pero dicen algo en pocos casos. Descartan lo obvio y dejan la mayoría sin resolver → eso justifica usar ML.
+
+**Los tests par/impar y de eclipse secundario.** Son dos tests clásicos (si los tránsitos pares e impares son distintos, o si hay un segundo eclipse más débil, suele ser una binaria). Con las curvas del dataset no funcionaban bien: estaban mal centradas y el ruido «rojo» (variaciones lentas) exageraba los resultados. Con tu propio plegado el secundario se arregló; el par/impar se resolvió más tarde (sección 15, tránsitos individuales).
+
+**Para escribirlo.** Una frase por regla (lógica física + resultado), y cierra con el patrón «precisa pero de poca cobertura».
+
+---
+
+## 7. La forma de la curva y la PCA
+
+**Qué hiciste.** Promediaste las curvas de cada clase para ver su forma típica, y aplicaste una **PCA**: una técnica que resume las curvas en unas pocas «formas básicas» (componentes) que, combinadas, reconstruyen cada curva.
+
+**Qué salió.**
+- De media, los FP tienen el fondo más en **V** y los planetas más en **U**.
+- Pero ninguna componente de la PCA separa por sí sola (AUC 0,56–0,62, cerca de 0,5).
+
+**Mensaje.** La diferencia existe, pero es **sutil y no lineal**: no se ve con una sola medida ni con una combinación simple. Por eso tiene sentido usar una **red convolucional (CNN)**, que aprende patrones locales (la pendiente de entrada, el fondo en V) estén donde estén en la curva. Esto enlaza con la sección de modelos.
+
+**Para escribirlo.**
+- Describe la figura: forma media de cada clase y qué recoge cada componente.
+- Explica en una frase qué es la PCA.
+- Termina con el puente a la CNN.
+
+---
+
+## 8. Cierre: qué decisiones salen de aquí
+
+Escríbelo como una lista: **decisión → motivo → dónde se aplica.**
+
+| Decisión | Motivo | Se aplica en |
+|---|---|---|
+| El listón a superar es 0,687 | es lo que saca un modelo que solo adivina la misión | todas las comparaciones de modelos |
+| Las métricas siempre por misión | mezclar misiones engaña (Simpson) | secciones 03, 06, 07 |
+| Solo la curva como entrada | el catálogo delata la misión | todo el proyecto |
+| Quitar los planetas imposibles | el modelo aprendería errores | sección 04 |
+
+Frase de transición a la sección 03: *«Si un modelo puede reconocer la misión incluso desde la curva, la única forma honesta de evaluarlo es probarlo en una misión que no haya visto durante el entrenamiento.»*
+
+---
+
+## Glosario rápido (para ti y para el lector)
+
+- **Señal:** una estrella + un periodo y momento de tránsito candidatos.
+- **Falso positivo (FP):** bajada de brillo que no es un planeta.
+- **AUC:** probabilidad de que un planeta al azar tenga un valor mayor que un FP al azar. 0,5 = no sirve; cuanto más lejos de 0,5, mejor.
+- **Mann-Whitney:** el test estadístico que cuenta esas parejas; de él sale el AUC.
+- **Macro-F1:** media del acierto (F1) de cada clase con el mismo peso; no basta con acertar la clase más numerosa.
+- **Atajo:** pista que delata la clase sin tener que ver con la física.
+- **Efecto Simpson:** una relación que aparece al juntar grupos y desaparece o se invierte dentro de cada grupo.
+- **PCA:** resume muchas variables (los puntos de la curva) en unas pocas componentes.
+- **Ruido rojo:** ruido con variaciones lentas; hace que los tests estadísticos clásicos exageren.
 
 ## Datos clave para citar
 
@@ -110,34 +224,34 @@ Sin este paso, cualquier resultado posterior podría ser un espejismo: un modelo
 
 ## Figuras
 
-**Composición de la muestra** (para el punto 1; cuántas estrellas hay de cada clase y misión):
+**Composición de la muestra** (punto 1):
 
 ![Muestra por misión y clase](../docs/figuras/f01_muestra.png)
 
-**Valores faltantes por misión** (para el punto 4; se ve que en TESS faltan columnas enteras):
+**Valores faltantes por misión** (punto 4; en TESS faltan columnas enteras):
 
 ![Valores faltantes](../results/eda/02_missingness.png)
 
-**Distribución de las variables en planetas y FP** (para el punto 5; sirve para enseñar el efecto Simpson de la profundidad):
+**Distribución de las variables en planetas y FP** (punto 5; efecto Simpson de la profundidad):
 
 ![Histogramas de variables](../results/eda/04_histograms_vetting.png)
 
-**Forma media de las curvas y PCA** (para el punto 7; U frente a V):
+**Forma media de las curvas y PCA** (punto 7; U frente a V):
 
 ![Formas y PCA](../results/eda/07_curve_shapes_pca.png)
 
-**Cómo se ven las curvas plegadas** (útil para que el lector entienda qué es una vista local antes de hablar de formas):
+**Cómo se ven las curvas plegadas** (para que el lector entienda qué es una vista local antes de hablar de formas):
 
 ![Galería de vistas locales](../docs/figuras/f02_galeria_local.png)
 
-**La misión se adivina desde la curva** (enlaza el atajo de la misión con lo que se hizo después):
+**La misión se adivina desde la curva** (punto 4, enlace con la sección 03):
 
 ![Fuga de misión](../docs/figuras/f05_fuga_mision.png)
 
 ## Limitaciones que mencionar
 
-- Esta exploración usó las vistas del dataset original; algunas conclusiones (par/impar, secundario) cambiaron con el plegado propio.
-- Los z de par/impar y secundario no son significancias fiables con las vistas del dataset.
+- Esta exploración usó las curvas ya plegadas del dataset original; algunas conclusiones (par/impar, secundario) cambiaron con el plegado propio.
+- Los resultados de los tests par/impar y secundario con esas curvas no son fiables (mal centradas + ruido rojo).
 
 ## Código
 

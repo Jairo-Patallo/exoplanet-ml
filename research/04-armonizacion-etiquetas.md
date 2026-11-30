@@ -1,66 +1,135 @@
 # Guía para redactar: las etiquetas (qué es «planeta» y «falso positivo» en cada misión)
 
-**Idea central de la sección:** «planeta» no significaba lo mismo en todas las misiones, porque mezclaba confirmados con candidatos. Recuperaste las disposiciones originales, separaste las etiquetas en fuertes y débiles, y evaluaste solo con las fuertes para que la nota del modelo no se contaminara con errores de etiquetado.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+En el dataset, la etiqueta «planeta» **no significaba lo mismo en todas las misiones**: mezclaba planetas confirmados con simples candidatos, y en TESS la mayoría eran candidatos. Fuiste a las fuentes oficiales (NASA Exoplanet Archive), recuperaste el veredicto original de cada objeto y separaste las etiquetas en **fuertes** (seguras) y **débiles** (dudosas). El modelo se evalúa **solo con las fuertes**, para que su nota no mezcle errores del modelo con errores de la etiqueta.
 
-**Por qué se hizo.**
-- Un modelo aprende y se evalúa contra sus etiquetas. Si las etiquetas son dudosas, la métrica mezcla errores del modelo con errores de la etiqueta.
-- En el dataset, la clase PLANET juntaba planetas confirmados con candidatos sin resolver, y el criterio cambiaba de una misión a otra.
-- Además, el dataset es una instantánea antigua: algunas disposiciones han cambiado desde entonces.
+Si el lector solo se queda con una frase: *«si la etiqueta está mal, la nota del modelo también»*.
 
-**Cómo se hizo.**
-- Cada estrella se cruzó con las tablas originales del NASA Exoplanet Archive (TOIs de TESS, candidatos de K2 y KOIs de Kepler). Si había varios candidatos en la estrella, se eligió el de periodo más cercano.
-- Cada objeto se clasificó en **fuerte** (confirmado o FP claro), **débil** (candidato) o **excluido** (ambiguo o contradictorio).
-- Se limpiaron los «planetas» con un radio físicamente imposible.
+## Cómo está organizada la sección
 
-**Qué se buscaba conseguir.** Una evaluación limpia y comparable entre misiones, y saber qué datos de entrenamiento extra (las débiles) se podrían aprovechar.
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-## Qué contar, en orden
+---
 
-1. **El problema:** PLANET mezcla confirmados y candidatos. Ejemplos:
-   - Kepler: 1 943 confirmados y 1 631 candidatos del Robovetter.
-   - TESS: 674 confirmados y 3 802 candidatos.
-   - K2: 346 confirmados y 899 candidatos.
-   - **Por dónde tirar:**
-     - Explica en una frase la diferencia entre confirmado y candidato, y por qué importa: un candidato puede acabar siendo FP, así que es ruido de etiqueta.
-     - Usa los números para destacar que en TESS la mayoría de los «planetas» eran candidatos.
-2. **Cómo se recuperaron las disposiciones originales** (el cruce con el Exoplanet Archive).
-   - **Por dónde tirar:**
-     - Describe el procedimiento: con qué identificadores se cruzó, qué tablas y qué columna de disposición, y qué pasa con los que no cruzan.
-     - Señala que es reproducible (script y fecha de descarga): el catálogo es una foto en el tiempo.
-3. **La regla de uso:**
-   - evaluación solo con etiquetas fuertes;
-   - entrenamiento: la variante «fuertes + débiles» estaba prevista pero no se probó (menciónalo como mejora pendiente);
-   - los candidatos de TESS no deben usarse para entrenar, porque son el conjunto de la validación prospectiva.
-   - **Por dónde tirar:**
-     - Distingue evaluar de entrenar: para medir hay que estar seguro de la etiqueta; para entrenar se podría tolerar algo de ruido.
-     - Explica por qué los candidatos de TESS se reservan: entrenar con ellos contaminaría la validación prospectiva (sección 16).
-4. **Las disposiciones cambian:** 58 objetos que el dataset tenía como planetas de TESS hoy son FP o falsas alarmas. Se excluyen en lugar de decidir cuál es la correcta. Es un buen ejemplo de etiquetas vivas.
-   - **Por dónde tirar:**
-     - Preséntalo como deriva de etiquetas: el catálogo cambia con el tiempo.
-     - Añade qué haría un equipo en producción: versionar el catálogo, re-sincronizar periódicamente y registrar los cambios.
-5. **Planetas con radio imposible:**
-   - Se eliminan los PLANET con radio > 22 radios terrestres (~2 radios de Júpiter, el tope de los júpiter más inflados).
-   - Explica por qué no hay fuga de información: el umbral es físico, se fijó antes y el modelo nunca ve el radio.
-   - Explica por qué solo se aplica a PLANET: un FP gigante es una binaria, justo lo que hay que rechazar.
-   - Afectó solo a 13 planetas fuertes.
-   - **Por dónde tirar:**
-     - Si puedes, muestra la distribución de radios con el umbral marcado.
-     - Adelántate a la objeción «¿no es fuga usar el radio?» y respóndela antes de que el lector la piense.
-6. **Consecuencias:**
-   - La proporción de FP sube mucho al quedarse con las fuertes: Kepler 56 % → 70 %, K2 16 % → 41 %, TESS 17 % → 59 %.
-   - El test de K2 se queda en 62 estrellas, con intervalos anchos.
-   - **Por dónde tirar:**
-     - Explica que el problema se vuelve más difícil (más FP), así que tus cifras no son comparables con trabajos que usan todas las etiquetas.
-     - Explica qué implica un test de 62 estrellas: intervalos anchos, no sobreinterpretar diferencias en K2.
+## 1. El problema: «planeta» mezcla confirmados y candidatos
 
-## Conceptos que conviene explicar al lector
+**Qué viste.** La clase PLANET juntaba dos cosas distintas:
+- **Confirmado:** se ha verificado que es un planeta (con otras observaciones).
+- **Candidato:** parece un planeta, pero nadie lo ha verificado. Puede acabar siendo un falso positivo.
+
+**Qué salió.**
+
+| Misión | Confirmados | Candidatos |
+|---|---|---|
+| Kepler | 1 943 | 1 631 (del Robovetter) |
+| TESS | 674 | 3 802 |
+| K2 | 346 | 899 |
+
+En TESS, **la mayoría** de los «planetas» eran candidatos.
+
+**Por qué importa.** Un candidato que en realidad es un FP es una etiqueta incorrecta (**ruido de etiqueta**). Si evalúas con él, castigas al modelo por acertar.
+
+**Para escribirlo.**
+- Explica la diferencia confirmado / candidato en una frase.
+- Usa la tabla y destaca TESS.
+- Frase para arrancar: *«Al revisar las etiquetas descubrí que la clase planeta no era homogénea: incluía tanto planetas confirmados como candidatos sin verificar…»*
+
+---
+
+## 2. Cómo recuperaste las etiquetas originales
+
+**Qué hiciste.** Cruzaste cada estrella del dataset con las tablas oficiales del NASA Exoplanet Archive:
+- TESS → tabla de TOIs (`toi`),
+- K2 → tabla de candidatos (`k2pandc`),
+- Kepler → tabla de KOIs (`cumulative`).
+
+Si una estrella tenía varios candidatos, elegiste el de **periodo más parecido** al de la señal. De cada uno leíste su **disposición** (el veredicto oficial).
+
+Luego clasificaste cada objeto en:
+- **fuerte:** confirmado o FP claro,
+- **débil:** candidato,
+- **excluido:** ambiguo o contradictorio.
+
+**Por qué.** El dataset es una foto antigua; las tablas oficiales tienen el veredicto actual y su origen.
+
+**Para escribirlo.**
+- Describe el cruce: qué tablas, qué identificador, qué columna, qué pasa con los que no cruzan.
+- Señala que es reproducible (hay script y fecha de descarga): el catálogo es una foto en el tiempo.
+
+---
+
+## 3. La regla de uso: qué etiquetas sirven para qué
+
+**Qué decidiste.**
+- **Evaluar:** solo con etiquetas fuertes. Para medir, necesitas estar seguro de la respuesta correcta.
+- **Entrenar:** se planeó una variante «fuertes + débiles» (entrenar tolera algo de ruido), pero **no se llegó a probar**. Menciónalo como mejora pendiente.
+- **Candidatos de TESS:** no se usan para entrenar, porque se reservan para la validación prospectiva (sección 16: comprobar si el modelo acierta candidatos que se resolverán en el futuro).
+
+**Para escribirlo.**
+- Distingue evaluar de entrenar.
+- Explica por qué se reservan los candidatos de TESS: si entrenas con ellos, ya no sirven como prueba.
+
+---
+
+## 4. Las etiquetas cambian con el tiempo
+
+**Qué viste.** 58 objetos que el dataset tenía como planetas de TESS **hoy son FP o falsas alarmas**.
+
+**Qué hiciste.** Los excluiste, en lugar de decidir tú cuál era la etiqueta correcta.
+
+**Por qué es interesante.** Es un ejemplo de **deriva de etiquetas**: el catálogo es un documento vivo que cambia según llegan nuevas observaciones.
+
+**Para escribirlo.**
+- Preséntalo como deriva de etiquetas.
+- Di qué haría un equipo en producción: versionar el catálogo, re-sincronizarlo periódicamente y registrar los cambios.
+
+---
+
+## 5. Planetas con radio imposible
+
+**Qué hiciste.** Eliminaste los PLANET con radio > **22 radios terrestres** (~2 radios de Júpiter, el máximo de los júpiteres más inflados conocidos). Solo afectó a **13 planetas fuertes**.
+
+**Por qué no es fuga de información** (adelántate a esta objeción):
+- El umbral es **físico**, se fijó antes de mirar resultados.
+- El modelo **nunca ve** el radio: solo ve la curva.
+
+**Por qué solo a PLANET.** Un FP «gigante» es probablemente una binaria eclipsante: justo lo que el modelo debe aprender a rechazar. Quitarlo sería quitar ejemplos buenos.
+
+**Para escribirlo.**
+- Si puedes, muestra la distribución de radios con el umbral marcado.
+- Responde a «¿no es fuga usar el radio?» antes de que el lector lo piense.
+
+---
+
+## 6. Consecuencias
+
+**Qué salió.** Al quedarte solo con las fuertes, la proporción de FP sube mucho:
+
+| Misión | FP antes | FP con etiquetas fuertes |
+|---|---|---|
+| Kepler | 56 % | 70 % |
+| K2 | 16 % | 41 % |
+| TESS | 17 % | 59 % |
+
+Y el test de K2 se queda en solo **62 estrellas**.
+
+**Qué significa.**
+- El problema es **más difícil** (más FP), así que tus cifras no son comparables directamente con trabajos que usan todas las etiquetas.
+- Con 62 estrellas, los intervalos de confianza en K2 son anchos: no sobreinterpretes diferencias pequeñas.
+
+**Para escribirlo.** Una frase por consecuencia, con su número.
+
+---
+
+## Glosario rápido
 
 - **Disposición:** el veredicto oficial sobre un candidato: confirmado, candidato, falso positivo o falsa alarma.
-- **Robovetter:** el clasificador automático del equipo de Kepler.
+- **Robovetter:** el clasificador automático (con reglas) del equipo de Kepler.
 - **TFOP:** el grupo de seguimiento de TESS que resuelve sus candidatos.
-- **Ruido de etiqueta:** etiquetas incorrectas que confunden tanto al entrenar como al evaluar.
+- **Ruido de etiqueta:** etiquetas incorrectas que confunden al entrenar y al evaluar.
+- **Deriva de etiquetas:** las etiquetas cambian con el tiempo.
+- **Etiqueta fuerte / débil:** segura (confirmado o FP claro) / dudosa (candidato).
 
 ## Datos clave para citar
 
@@ -70,14 +139,14 @@
 
 ## Figuras
 
-**Fuerza de las etiquetas por misión** (la figura de la sección: se ve que en TESS casi todos los «planetas» son candidatos):
+**Fuerza de las etiquetas por misión** (la figura de la sección; en TESS casi todos los «planetas» son candidatos):
 
 ![Etiquetas por misión](../docs/figuras/f26_etiquetas.png)
 
 ## Limitaciones que mencionar
 
 - Quedarse con las fuertes reduce mucho los datos, sobre todo en K2 y TESS.
-- El filtro de radio depende de la etiqueta, así que también limpia val y test (con un efecto despreciable: 13 casos).
+- El filtro de radio depende de la etiqueta, así que también limpia val y test (efecto despreciable: 13 casos).
 - Las etiquetas de TESS siguen cambiando con el tiempo.
 
 ## Código

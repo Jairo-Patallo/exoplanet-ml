@@ -1,55 +1,121 @@
 # Guía para redactar: intentos de mejorar TESS (fase 6)
 
-**Idea central de la sección:** probaste tres palancas en TESS. Varios sectores por estrella no dio una mejora detectable, aunque el experimento tenía poca potencia. Las etiquetas extra se aparcaron porque creaban un atajo. Calibrar con *temperature scaling* sí funcionó. El modelo final queda igual, con temperaturas por misión.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+TESS era la misión más débil (0,72 en test), así que probaste **tres palancas**:
+1. **Varios sectores por estrella** (más datos por estrella) → no dio una mejora detectable, aunque el experimento tenía **poca potencia estadística**.
+2. **Más etiquetas** de ExoFOP → se aparcaron porque **creaban un atajo**.
+3. **Calibrar las probabilidades** (*temperature scaling*) → **sí funcionó**.
 
-**Por qué se hizo.**
-- TESS era la misión más débil (0,72 en test).
-- La fase 3 había mostrado que le falta información por estrella (con 2 sectores mejoraba +0,034).
-- Además, en la fase 3 el modelo era demasiado confiado en TESS, y la herramienta futura necesita probabilidades fiables.
+El modelo final se queda igual, añadiendo una temperatura por misión.
 
-**Cómo se hizo.**
-- **Varios sectores:** cada pareja (positivo y su «sin señal») con el mismo número de sectores para no abrir un atajo; reentrenamiento con 5 semillas; criterio fijado antes.
-- **Más etiquetas:** se revisaron los TOIs resueltos de ExoFOP que no estaban en el dataset.
-- **Calibración:** *temperature scaling* por misión, ajustado fuera de pliegue en val.
+Si el lector solo se queda con una frase: *«un resultado negativo también es información, siempre que sepas si el experimento podía detectar el efecto»*.
 
-**Qué se buscaba conseguir.** Subir TESS con datos reales y tener probabilidades bien calibradas.
+## Cómo está organizada la sección
 
-## Qué contar, en orden
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-1. **Varios sectores:**
-   - **El atajo:** los planetas tienen una mediana de 7 sectores, los FP 3 y los «sin señal» 2. Solo con ese número se separa planeta de FP con un AUC de 0,71. Es muy buen ejemplo de atajo.
-   - **La solución:** el mismo número de sectores en cada pareja (714 parejas, 2–3 sectores y 16–24 tránsitos de mediana).
-   - **Resultado:** 0,784 → 0,765 (−0,019 [−0,059, +0,018]); el criterio no se cumple.
-   - **La lectura honesta:** las estrellas que no ganan sectores bajan casi igual que las que ganan, así que es variación entre entrenamientos. Con 134 estrellas, un efecto de +0,03 era indetectable: **falta de potencia estadística**. La forma correcta sería evaluar el modelo actual con las vistas multisector, estrella a estrella.
-   - **Por dónde tirar:**
-     - Explica el atajo con la cifra y el emparejamiento como solución.
-     - Interpreta el resultado con el IC y explica en una frase qué es la potencia estadística.
-     - Propón el análisis correcto como trabajo pendiente.
-2. **Más etiquetas:**
-   - De 885 TOIs resueltos nuevos, con datos de 2 min casi todos son planetas conocidos (unos 412) y solo hay 1 FP; los ~280 FP nuevos solo tienen datos de imágenes completas.
-   - Mezclarlos crearía el atajo «imágenes completas → FP». Se aparcó.
-   - Idea alternativa: usarlos solo para evaluar, como un cuarto telescopio.
-   - **Por dónde tirar:**
-     - Relaciónalo con los atajos de la sección 05: el tipo de datos también puede delatar la clase.
-     - Desarrolla la idea de usarlos como cuarto telescopio de evaluación.
-3. **Calibración:**
-   - Explica qué es estar calibrado y qué hace la temperatura (un número que suaviza o agudiza sin cambiar la clase predicha).
-   - El conjunto de 5 semillas era poco confiado en Kepler y K2 (decía 0,86 y acertaba 0,90). El ECE de Kepler pasó de 0,039 a 0,017.
-   - TESS ya estaba casi calibrado (T = 1,07): la sobreconfianza de la fase 3 era del modelo LOMO.
-   - **Por dónde tirar:**
-     - Usa un diagrama de fiabilidad antes y después.
-     - Explica qué es el ECE y por qué la temperatura no cambia el macro-F1.
-4. **Cierre:** el modelo final se queda igual, con temperaturas.
-   - **Por dónde tirar:**
-     - Resume: fase de resultados mayoritariamente negativos pero informativa, y justifica por qué el modelo no cambia.
+---
 
-## Conceptos que conviene explicar al lector
+## 1. Varios sectores por estrella
 
-- **Atajo** (otra vez, con el ejemplo de los sectores).
-- **Potencia estadística:** si un experimento puede detectar el efecto buscado con ese tamaño de muestra.
-- **Calibración, ECE y *temperature scaling*.**
+**Por qué.** En la sección 07 viste que a TESS le falta información por estrella: con 2 sectores mejoraba +0,034.
+
+**El atajo que encontraste primero.** El número de sectores **delata la clase**:
+
+| Clase | Mediana de sectores |
+|---|---|
+| Planeta | 7 |
+| FP | 3 |
+| Sin señal | 2 |
+
+Solo sabiendo el número de sectores se separa planeta de FP con **AUC 0,71**. (TESS reobserva lo interesante, así que los planetas acumulan más sectores.) Si entrenas con todos los sectores, el modelo podría aprender «muchos datos → planeta».
+
+**La solución.** Cada pareja (positivo + su «sin señal») con **el mismo número de sectores**: 714 parejas, mediana de 2–3 sectores y 16–24 tránsitos. Reentrenaste con 5 semillas, con el **criterio de éxito fijado antes**.
+
+**Qué salió.** 0,784 → 0,765 (**−0,019**, IC [−0,059, +0,018]). El criterio no se cumple.
+
+**La lectura honesta.**
+- Las estrellas que **no** ganan sectores bajan casi igual que las que sí → la diferencia es variación entre entrenamientos, no efecto de los sectores.
+- Solo **134 estrellas** ganaban sectores. Con tan pocas, un efecto de +0,03 era **indetectable**: el experimento no tenía **potencia estadística**.
+- **Potencia estadística** = la probabilidad de que un experimento detecte un efecto que sí existe. Con muestras pequeñas es baja: «no lo he visto» no significa «no existe».
+
+**Lo correcto (pendiente).** Evaluar el modelo actual con las vistas multisector, **estrella a estrella** (comparando la misma estrella con 1 y con varios sectores), sin reentrenar.
+
+**Para escribirlo.**
+- Explica el atajo con la tabla y la cifra de 0,71.
+- Explica el emparejamiento como solución.
+- Interpreta el resultado con el IC y define potencia estadística en una frase.
+- Propón el análisis correcto como trabajo pendiente.
+
+---
+
+## 2. Más etiquetas de ExoFOP
+
+**Qué hiciste.** Revisaste los TOIs resueltos en ExoFOP que no estaban en el dataset: **885** nuevos.
+
+**Qué salió.**
+- Los que tienen datos de **2 minutos** (curvas de alta cadencia) son casi todos **planetas** conocidos (~412) y solo hay **1 FP**.
+- Los **~280 FP** nuevos solo tienen datos de **imágenes completas** (FFI, menor cadencia).
+
+**El problema.** Si los mezclas, el tipo de datos delata la clase: **«imágenes completas → FP»**. Otro atajo. Se **aparcó**.
+
+**Idea alternativa.** Usarlos **solo para evaluar**, como si fueran un **cuarto telescopio**.
+
+**Para escribirlo.**
+- Relaciónalo con la sección 05: el tipo de datos también puede delatar la clase.
+- Desarrolla la idea del cuarto telescopio.
+
+---
+
+## 3. Calibración con temperature scaling
+
+**Qué es estar calibrado.** Si el modelo dice «80 % planeta» en 100 casos, deberían ser planetas unos 80. Si son 60, está **demasiado confiado**; si son 95, **poco confiado**.
+
+**Qué hace la temperatura.** Un solo número **T** que divide las salidas de la red antes de convertirlas en probabilidades:
+- T > 1 → probabilidades más suaves (menos confiado).
+- T < 1 → más extremas (más confiado).
+- **No cambia la clase predicha** (el orden es el mismo), así que **no cambia el macro-F1**: solo hace las probabilidades más fiables.
+
+Se ajustó una T por misión, **fuera de pliegue** en validación.
+
+**Qué salió.**
+
+| Misión | T | Comentario |
+|---|---|---|
+| Kepler | 0,77 | era poco confiado (decía 0,86 y acertaba 0,90); ECE 0,039 → 0,017 |
+| K2 | 0,68 | también poco confiado |
+| TESS | 1,07 | ya estaba casi calibrado |
+
+**Sorpresa.** La sobreconfianza en TESS de la sección 07 era del **modelo LOMO**, no del modelo final.
+
+**ECE** (*Expected Calibration Error*): la distancia media entre lo que dice el modelo y lo que acierta. 0 = calibración perfecta.
+
+**Para escribirlo.**
+- Usa el diagrama de fiabilidad antes y después.
+- Explica qué es el ECE y por qué la temperatura no cambia el macro-F1.
+- Explica por qué importa: la herramienta futura enseñará probabilidades a usuarios.
+
+---
+
+## 4. Cierre
+
+**Qué decidiste.** El modelo final **se queda igual**, añadiendo las temperaturas.
+
+**Para escribirlo.** Resume: fase de resultados **mayoritariamente negativos pero informativa**, y justifica por qué el modelo no cambia.
+
+---
+
+## Glosario rápido
+
+- **Sector:** cada periodo de ~27 días de observación de TESS.
+- **Atajo:** pista que delata la clase sin tener que ver con la física (aquí, el número de sectores o el tipo de datos).
+- **Potencia estadística:** probabilidad de detectar un efecto que existe; baja con muestras pequeñas.
+- **Datos de 2 min / FFI:** curvas de alta cadencia de estrellas seleccionadas / imágenes completas del campo, con menor cadencia.
+- **Calibración:** que las probabilidades coincidan con el acierto real.
+- **Temperature scaling:** dividir las salidas de la red por un número T para calibrar.
+- **ECE:** error medio de calibración.
+- **Fuera de pliegue:** ajustar con unos datos y medir con otros, para no hacer trampa.
 
 ## Datos clave para citar
 
@@ -57,11 +123,11 @@ Atajo de sectores AUC 0,71 · multisector −0,019 [−0,059, +0,018] · 134 est
 
 ## Figuras
 
-**Multisector, sin efecto detectable** (fíjate en lo anchos que son los intervalos):
+**Multisector, sin efecto detectable** (punto 1; fíjate en lo anchos que son los intervalos):
 
 ![Multisector](../docs/figuras/f22_multisector.png)
 
-**Calibración antes y después de la temperatura:**
+**Calibración antes y después de la temperatura** (punto 3):
 
 ![Calibración final](../results/models/calibration_final.png)
 

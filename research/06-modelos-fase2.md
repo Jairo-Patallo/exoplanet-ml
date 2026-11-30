@@ -1,85 +1,193 @@
 # Guía para redactar: los modelos dentro de cada misión (fase 2)
 
-**Idea central de la sección:** probaste una escalera de modelos de menos a más complejos. La red convolucional (AstroNet) fue la mejor, con un macro-F1 de 0,85 usando un conjunto de 3 semillas. Pero seis familias distintas acabaron entre 0,78 y 0,85, así que el límite no está en el modelo sino en la información de la curva. El análisis de errores lo confirma: parte de los falsos positivos son invisibles en la curva (techo físico).
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Probaste una **escalera de modelos**, de los más simples a los más complejos, entrenando y validando **dentro de cada misión**. La red convolucional (AstroNet) fue la mejor: macro-F1 0,84 (0,85 promediando 3 semillas). Pero lo más importante es otra cosa: **seis familias de modelos muy distintas acabaron casi en la misma nota**. Eso indica que el límite no está en el modelo, sino en **la información que contiene la curva**. El análisis de errores lo confirma: parte de los falsos positivos son invisibles en la curva (un **techo físico**).
 
-**Por qué se hizo.**
-- No se debe saltar directamente al modelo más complejo. Una escalera de modelos permite saber si cada paso de complejidad aporta algo real, y da líneas base honestas.
-- También había que decidir qué entrada usar: unos pocos números físicos o la forma completa de la curva.
+Si el lector solo se queda con una frase: *«cuando modelos muy distintos chocan contra el mismo techo, el techo está en los datos, no en el modelo»*.
 
-**Cómo se hizo.**
-- Dentro de cada misión, solo en validación (el test sin tocar).
-- Dos tipos de entrada: 5 variables físicas, o las **vistas plegadas** (global de 201 puntos y local de 81, normalizadas para que la caída valga −1).
-- Modelos, en orden: regresión logística → kNN → gradient boosting → MLP → CNN de dos ramas (AstroNet) → MOMENT (un Transformer preentrenado).
-- Se añadió el centroide como información extra y se analizaron los errores por tipo de falso positivo.
+## Cómo está organizada la sección
 
-**Qué se buscaba conseguir.** Elegir el mejor modelo con evidencia, entender dónde está el techo y qué tipo de error queda.
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-## Qué contar, en orden
+---
 
-1. **Qué ve cada modelo.** Explica el plegado y las dos vistas con la galería (figura abajo).
-   - **Por dónde tirar:**
-     - Antes de los modelos, explica el plegado en un párrafo: superponer todos los tránsitos usando el periodo para sumar señal.
-     - Explica qué aporta cada vista: la global da contexto (secundario, variabilidad) y la local da la forma del tránsito.
-2. **Modelos clásicos:**
-   - Logística: vistas 0,80 frente a físicas 0,66 (muestra A). La forma completa contiene más información que 5 números. Sus coeficientes tienen sentido físico: el secundario y el par/impar empujan a FP.
-   - kNN: con las vistas falla (0,49) por la **maldición de la dimensionalidad**; con PCA (~20 componentes) sube a 0,79. Es una buena anécdota para explicar el concepto.
-   - Gradient boosting: el mejor de los clásicos con muchos datos (Kepler), pero sobreajusta en TESS.
-   - MLP: empata con la logística; la parada temprana lo deja casi lineal.
-   - **Por dónde tirar:**
-     - Preséntalos como una escalera de complejidad con una tabla (modelo, entrada, macro-F1) y una frase de lo que enseña cada uno.
-     - Aclara la diferencia entre la muestra A y la muestra completa para que no se mezclen cifras.
-3. **La CNN:**
-   - Arquitectura AstroNet (dos ramas, global y local).
-   - Por qué funciona mejor: la convolución aprovecha que los puntos vecinos están relacionados y reutiliza filtros (sesgo inductivo, no más parámetros).
-   - Aumento de datos: reflejar la curva en el tiempo, porque un tránsito es simétrico.
-   - **Por dónde tirar:**
-     - Describe la arquitectura con un esquema: convoluciones y pooling en cada rama, unión y capas finales.
-     - Explica el sesgo inductivo con un ejemplo: el filtro que detecta una «bajada brusca» sirve en cualquier posición de la curva.
-     - Justifica el aumento de datos con la simetría física del tránsito.
-4. **Resultados con la muestra completa:**
-   - CNN 0,84 (PR-AUC 0,91), boosting 0,82, el resto 0,78–0,80, dummy 0,22.
-   - Por misión: Kepler 0,87, K2 0,87, TESS 0,78.
-   - **Mensaje clave:** Kepler tenía 6,5 veces más datos y no mejoró, así que el límite no es la cantidad de datos.
-   - **Por dónde tirar:**
-     - Pon la tabla de resultados (con IC si los tienes) y compara siempre contra el dummy.
-     - Desarrolla el mensaje clave: si más datos no mejoran, el límite está en la información de la curva, no en el modelo.
-5. **MOMENT:**
-   - Congelado ya mejora a la logística (0,82), aunque nunca vio un tránsito.
-   - Ajustado no supera a la CNN (0,815 frente a 0,839): sobreajusta.
-   - Conclusión: seis familias acaban en 0,81–0,84.
-   - **Por dónde tirar:**
-     - Explica qué es un modelo fundacional (preentrenado con muchas series temporales) y la diferencia entre congelado y ajustado.
-     - La frase clave es que seis familias acaban en 0,81–0,84: techo de la información, no del modelo.
-6. **El centroide:**
-   - Qué es (el centro de luz se mueve si la señal viene de una estrella vecina).
-   - Mejora Kepler (0,865 → 0,893) pero empeora K2 y TESS (píxeles grandes, apuntado inestable).
-   - Por eso la versión portable usa solo la curva.
-   - **Por dónde tirar:**
-     - Explica por qué el centroide depende del instrumento (tamaño de píxel, estabilidad del apuntado).
-     - Preséntalo como compromiso entre rendimiento y portabilidad, y justifica la elección.
-7. **Errores por tipo de FP (Kepler):**
-   - Binarias: 88 % de acierto. Contaminación: 66 %.
-   - Casi la mitad de los FP que pasan por planeta son de contaminación: el **techo físico**. Con el centroide, del 66 % al 80 %.
-   - El 22 % de los FP «no parece tránsito» van a «sin señal»: frontera difusa de las etiquetas.
-   - **Por dónde tirar:**
-     - Usa una tabla de acierto por tipo de FP.
-     - Separa los errores que un modelo mejor podría arreglar de los que no puede ver en la curva (techo físico).
-8. **Intentos de mejora:** añadir canales par/impar o diagnósticos no mejora; promediar 3 semillas sí (0,833 → 0,850).
-   - **Por dónde tirar:**
-     - Cuenta también lo que no funcionó: un resultado negativo es información.
-     - Explica por qué promediar semillas ayuda: reduce la varianza del modelo.
+## 1. Qué ve cada modelo: el plegado y las dos vistas
 
-## Conceptos que conviene explicar al lector
+**Qué hiciste.** Antes de entrenar, cada curva se **pliega**: como el planeta pasa cada P días, cortas la curva en trozos de longitud P y los superpones. Todos los tránsitos caen en el mismo sitio y se suman, así que la señal destaca sobre el ruido.
 
-- **Vista global y local:** el plegado y sus dos «fotos».
-- **Maldición de la dimensionalidad:** en muchas dimensiones todas las distancias se parecen.
-- **Convolución y sesgo inductivo.**
-- **Sobreajuste y parada temprana.**
-- **Modelo preentrenado y *fine-tuning*.**
-- **Centroide.**
-- **Ensemble de semillas.**
+De la curva plegada sacas dos «fotos»:
+- **Vista global** (201 puntos): la órbita completa. Da contexto: si hay un eclipse secundario, si la estrella varía.
+- **Vista local** (81 puntos): zoom sobre el tránsito. Da la forma: U o V, cómo de rápida es la entrada.
+
+Ambas se normalizan para que el fondo de la caída valga −1.
+
+También probaste otra entrada mucho más simple: **5 variables físicas** (números resumen).
+
+**Por qué.** Querías saber si la forma completa de la curva contiene más información que unos pocos números.
+
+**Para escribirlo.**
+- Explica el plegado en un párrafo, apoyándote en la galería.
+- Explica qué aporta cada vista.
+- Frase para arrancar: *«Todos los modelos reciben la curva de luz plegada con el periodo del candidato. Plegar consiste en…»*
+
+---
+
+## 2. Por qué una escalera de modelos
+
+**Qué hiciste.** En vez de ir directo al modelo más complejo, probaste en orden:
+
+regresión logística → kNN → gradient boosting → MLP → CNN de dos ramas (AstroNet) → MOMENT (Transformer preentrenado)
+
+Todo dentro de cada misión, **solo en validación** (el test sin tocar).
+
+**Por qué.** Cada escalón te dice si la complejidad extra aporta algo real. Y los modelos simples te dan **líneas base** honestas: si la CNN no supera a una logística, no vale la pena.
+
+**Para escribirlo.** Una frase que justifique la escalera antes de entrar en los modelos.
+
+---
+
+## 3. Los modelos clásicos
+
+**Qué salió.**
+
+| Modelo | Qué enseña | Macro-F1 |
+|---|---|---|
+| Logística, 5 variables físicas | | 0,66 (muestra A) |
+| Logística, vistas | la forma completa tiene más información que 5 números | 0,80 (muestra A) |
+| kNN, vistas | falla por la **maldición de la dimensionalidad** | 0,49 |
+| kNN + PCA (~20 componentes) | al reducir dimensiones, funciona | 0,79 |
+| Gradient boosting | el mejor clásico con muchos datos (Kepler), sobreajusta en TESS | — |
+| MLP | empata con la logística: la parada temprana lo deja casi lineal | — |
+
+Detalles para comentar:
+- Los **coeficientes de la logística tienen sentido físico**: el eclipse secundario y la diferencia par/impar empujan hacia FP.
+- **Maldición de la dimensionalidad:** con 282 puntos por curva, todas las distancias entre curvas se parecen, así que «el vecino más cercano» deja de significar algo. Con PCA te quedas con ~20 números que resumen la forma, y kNN vuelve a funcionar. Es una buena anécdota para explicar el concepto.
+
+**Ojo con las muestras.** La **muestra A** es un subconjunto que usaste al principio; luego pasaste a la **muestra completa**. No mezcles cifras de las dos en la misma comparación.
+
+**Para escribirlo.**
+- Usa una tabla (modelo, entrada, macro-F1) y una frase de lo que enseña cada uno.
+- Aclara qué es la muestra A frente a la completa.
+
+---
+
+## 4. La CNN (AstroNet)
+
+**Qué hiciste.** Usaste la arquitectura AstroNet: **dos ramas**, una para la vista global y otra para la local. Cada rama aplica convoluciones y pooling; luego se unen y pasan por unas capas finales que dan la clase.
+
+**Por qué funciona mejor.** No es por tener más parámetros, sino por su **sesgo inductivo** (lo que la arquitectura «asume» de antemano):
+- Los puntos vecinos de una curva están relacionados → la convolución mira trozos locales.
+- Un filtro que detecta una «bajada brusca» sirve **en cualquier posición** de la curva → se reutiliza.
+
+**Aumento de datos.** Reflejaste las curvas en el tiempo (darles la vuelta), porque un tránsito es simétrico: la curva reflejada sigue siendo un ejemplo válido.
+
+**Para escribirlo.**
+- Un esquema de la arquitectura (dos ramas → unión → salida).
+- El sesgo inductivo con el ejemplo del filtro de «bajada brusca».
+- El aumento de datos justificado por la simetría del tránsito.
+
+---
+
+## 5. Resultados con la muestra completa
+
+**Qué salió.**
+
+| Modelo | Macro-F1 |
+|---|---|
+| CNN | **0,84** (PR-AUC 0,91) |
+| Gradient boosting | 0,82 |
+| Resto | 0,78–0,80 |
+| Dummy | 0,22 |
+
+CNN por misión: Kepler 0,87 · K2 0,87 · TESS 0,78.
+
+**El mensaje clave.** Kepler tiene **6,5 veces más datos** que las otras y no saca mejor nota que K2. Si más datos no mejoran, el límite no es la cantidad de datos: es la información que hay en la curva.
+
+**Para escribirlo.**
+- Tabla de resultados (con IC si los tienes), siempre comparando con el dummy.
+- Desarrolla el mensaje clave.
+
+---
+
+## 6. MOMENT, un modelo fundacional
+
+**Qué es.** Un Transformer **preentrenado** con muchísimas series temporales de todo tipo (no de astronomía). La idea: ya «sabe» de series temporales, así que podría servir con pocos datos.
+
+Se usa de dos formas:
+- **Congelado:** no se toca; solo se entrena una capa final encima.
+- **Ajustado** (*fine-tuning*): se reentrena todo un poco con tus datos.
+
+**Qué salió.**
+- Congelado ya mejora a la logística (0,82), **sin haber visto nunca un tránsito**.
+- Ajustado no supera a la CNN (0,815 frente a 0,839): sobreajusta.
+
+**Conclusión.** Seis familias de modelos acaban en la misma franja (0,78–0,85 según la muestra y la versión; las mejores, 0,81–0,84). **Techo de la información, no del modelo.**
+
+*(Revisa qué rango citas: en tus notas aparecen 0,78–0,85 y 0,81–0,84; usa uno y di a qué se refiere.)*
+
+**Para escribirlo.**
+- Explica qué es un modelo fundacional y congelado frente a ajustado.
+- Remata con la frase de las seis familias.
+
+---
+
+## 7. El centroide: rendimiento frente a portabilidad
+
+**Qué es.** El **centroide** es la posición del «centro de luz» en la imagen del telescopio. Si durante el tránsito el centro se desplaza, la bajada de luz probablemente viene de **una estrella vecina** (contaminación), no de la estrella objetivo → FP.
+
+**Qué salió.**
+- Kepler: mejora (0,865 → 0,893).
+- K2 y TESS: empeora. Sus píxeles son grandes y el apuntado es inestable, así que el centroide es ruidoso.
+
+**Qué decidiste.** El modelo portable usa **solo la curva**. El centroide depende demasiado del instrumento (tamaño de píxel, estabilidad), justo lo contrario de lo que buscas.
+
+**Para escribirlo.** Preséntalo como un compromiso: un poco más de nota en Kepler frente a un modelo que funcione en cualquier telescopio.
+
+---
+
+## 8. Qué errores comete (FP de Kepler)
+
+**Qué salió.** Acierto según el tipo de FP:
+
+| Tipo de FP | Acierto | Con centroide |
+|---|---|---|
+| Binarias eclipsantes | 88 % | |
+| Contaminación (estrella vecina) | 66 % | 80 % |
+
+- Casi la **mitad** de los FP que el modelo confunde con planetas son de contaminación. En la curva son **idénticos** a un planeta: solo el centroide los delata. Eso es el **techo físico**.
+- El 22 % de los FP marcados como «no parece un tránsito» el modelo los manda a «sin señal». No es del todo un error: la frontera entre esas etiquetas es difusa.
+
+**Para escribirlo.**
+- Tabla de acierto por tipo de FP.
+- Separa los errores que un modelo mejor podría arreglar de los que **no se pueden ver** en la curva.
+
+---
+
+## 9. Intentos de mejora
+
+**Qué salió.**
+- Añadir canales par/impar o diagnósticos: **no mejora**.
+- Promediar 3 semillas (*ensemble*): **sí** (0,833 → 0,850).
+
+**Por qué ayuda promediar semillas.** Cada entrenamiento con una semilla distinta sale un poco diferente (varianza). Promediar las predicciones de varios suaviza esas diferencias.
+
+**Para escribirlo.** Cuenta también lo que no funcionó: un resultado negativo es información.
+
+---
+
+## Glosario rápido
+
+- **Plegado:** superponer todos los tránsitos usando el periodo.
+- **Vista global / local:** la órbita completa / zoom en el tránsito.
+- **Maldición de la dimensionalidad:** con muchas dimensiones, todas las distancias se parecen.
+- **Convolución:** un filtro que recorre la curva buscando un patrón local.
+- **Sesgo inductivo:** lo que una arquitectura asume de antemano sobre los datos.
+- **Sobreajuste:** aprender de memoria el entrenamiento y fallar en datos nuevos.
+- **Parada temprana:** dejar de entrenar cuando la validación deja de mejorar.
+- **Modelo preentrenado / fine-tuning:** un modelo entrenado antes con otros datos / reentrenarlo con los tuyos.
+- **Centroide:** posición del centro de luz en la imagen.
+- **Ensemble de semillas:** promediar varios modelos iguales entrenados con distinta semilla.
 
 ## Datos clave para citar
 
@@ -87,17 +195,17 @@ CNN 0,84 (conjunto de 3 semillas: 0,850; PR-AUC 0,91) · boosting 0,82 · MOMENT
 
 ## Figuras
 
-**Qué ve el modelo** (vistas local y global por clase y misión):
+**Qué ve el modelo** (punto 1; vistas local y global por clase y misión):
 
 ![Galería local](../docs/figuras/f02_galeria_local.png)
 
 ![Galería global](../docs/figuras/f03_galeria_global.png)
 
-**Comparación de todos los modelos** (la figura principal de la sección):
+**Comparación de todos los modelos** (la figura principal, punto 5):
 
 ![Comparación de modelos](../docs/figuras/f06_comparacion_modelos.png)
 
-**PR-AUC por clase:** se ve que «sin señal» es fácil y planeta frente a FP es lo difícil:
+**PR-AUC por clase** (se ve que «sin señal» es fácil y que lo difícil es planeta frente a FP):
 
 ![PR-AUC por clase](../docs/figuras/f07_prauc_por_clase.png)
 
@@ -117,15 +225,15 @@ CNN 0,84 (conjunto de 3 semillas: 0,850; PR-AUC 0,91) · boosting 0,82 · MOMENT
 
 ![Confusión CNN con centroide](../docs/figuras/f08_confusion_cnn_centroide.png)
 
-**Efecto del centroide:**
+**Efecto del centroide** (punto 7):
 
 ![Centroide](../docs/figuras/f09_centroide.png)
 
-**Variantes de la CNN:**
+**Variantes de la CNN** (punto 9):
 
 ![Variantes CNN](../docs/figuras/f10_variantes_cnn.png)
 
-**Errores por tipo de FP en Kepler** (para hablar del techo físico):
+**Errores por tipo de FP en Kepler** (punto 8, techo físico):
 
 ![Errores FP Kepler](../docs/figuras/f11_errores_fp_kepler.png)
 

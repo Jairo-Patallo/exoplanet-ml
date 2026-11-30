@@ -1,57 +1,104 @@
 # Guía para redactar: qué herramientas existen ya
 
-**Idea central de la sección:** antes de construir una herramienta propia revisaste lo que existía, y casi todo lo planeado ya estaba hecho (planificadores, priorización del TFOP, ExoMiner++, búsqueda oficial). Esto obligó a reorganizar el proyecto y a definir qué aporta de verdad: portabilidad demostrada, evaluación prospectiva y explicación en español para no expertos.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Antes de construir una herramienta propia, **revisaste lo que ya existía**, y casi todo lo que habías planeado **ya estaba hecho**: planificadores de observación, priorización de candidatos, clasificadores mejores que el tuyo (ExoMiner++) y búsqueda oficial. Esto te obligó a **reorganizar el proyecto** y a definir qué aporta de verdad: **portabilidad demostrada, evaluación prospectiva y explicación en español para no expertos**.
 
-**Por qué se hizo.**
-- Construir algo que ya existe es tiempo perdido, y además queda mal en un proyecto.
-- La regla fijada de antemano fue: si existe algo igual, se replantea antes de seguir.
+Si el lector solo se queda con una frase: *«antes de construir, mira qué existe; lo que quede sin cubrir es tu aportación»*.
 
-**Cómo se hizo.**
-- Búsqueda web de herramientas para aficionados (planificación de observaciones) y para profesionales (vetting y búsqueda en TESS).
-- Para cada una se anotó qué hace, para quién es y con qué parte del plan coincide.
-- Se calculó con ExoFOP cuántos candidatos abiertos hay y cuántos son asequibles para un aficionado.
+## Cómo está organizada la sección
 
-**Qué se buscaba conseguir.** Decidir qué construir y qué no, y encontrar el hueco real del proyecto.
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**. Esta sección es de revisión, no de experimentos.
 
-## Qué contar, en orden
+---
 
-1. **El plan inicial:** recomendar qué observar, informar de un candidato y buscar en una estrella.
-   - **Por dónde tirar:**
-     - Explica la motivación original (para quién: aficionados) y por qué revisar lo existente antes de construir.
-2. **Lo que existe,** agrupado:
-   - **Planificar:** Tapir/Swarthmore, el servicio del Exoplanet Archive, ExoClock (Ariel) y Exoplanet Watch con EXOTIC.
-   - **Priorizar:** las prioridades del TFOP en ExoFOP (de unos 5 300 TOIs abiertos, 427 con prioridad máxima).
-   - **Clasificar:** ExoMiner++ (catálogo de unas 150 000 señales), LEO-Vetter y TRICERATOPS.
-   - **Buscar e inspeccionar:** SPOC, QLP, Planet Hunters TESS y LATTE.
-   - **Por dónde tirar:**
-     - Haz una tabla: herramienta / qué hace / para quién / enlace.
-     - Cuenta cómo hiciste la búsqueda.
-3. **El dato propio:** 4 813 TOIs sin resolver; unos 793 asequibles para un aficionado (Tmag < 12 y profundidad > 3 000 ppm).
-   - **Por dónde tirar:**
-     - Explica cómo se calcularon los criterios (Tmag < 12, profundidad > 3 000 ppm) y por qué son realistas para un telescopio de aficionado.
-4. **La conclusión:**
-   - Recomendar ya existe; integrarlo para aficionados sería solo una integración.
-   - Informar con probabilidades no aporta frente a ExoMiner++ (PR-AUC ~0,98 frente a 0,70–0,77).
-   - Buscar ya lo hacen mejor otros.
-   - **Por dónde tirar:**
-     - Para cada idea: qué existe, qué aportarías y veredicto. Es la parte de «no reinventar la rueda».
-5. **Lo que sí es tuyo,** los tres puntos:
-   - portabilidad demostrada (un modelo solo de curva medido en telescopios no vistos);
-   - evaluación prospectiva frente a ExoMiner++ y el TFOP;
-   - explicación en español para no expertos.
-   - **Por dónde tirar:**
-     - Formúlalo como propuesta de valor: qué ofrece el proyecto que las otras herramientas no ofrecen.
-6. **La decisión:** reorganización en fases 6–9 (mejora de TESS, investigación, herramienta explicativa, web y documentación). Menciona la posible colaboración con DIPS Ojos (Universidad de Oviedo y Sociedad Astronómica Asturiana Omega).
-   - **Por dónde tirar:**
-     - Explica el cambio de plan como una decisión de producto basada en evidencia.
+## 1. El plan inicial
 
-## Conceptos que conviene explicar al lector
+**Qué querías hacer.** Una herramienta para **aficionados** con tres funciones:
+1. **Recomendar** qué candidato observar esta noche.
+2. **Informar** de un candidato (con la probabilidad de que sea planeta).
+3. **Buscar** tránsitos en una estrella.
 
-- **TOI:** candidato de TESS.
-- **TFOP:** programa de seguimiento de TESS.
-- **ExoFOP:** la plataforma donde se comparten los candidatos y sus prioridades.
+**Tu regla.** Fijada de antemano: si algo igual ya existe, se replantea antes de seguir. Construir algo que ya existe es tiempo perdido.
+
+**Para escribirlo.** Explica la motivación (para quién) y la regla.
+- Frase para arrancar: *«La idea inicial era construir una herramienta para astrónomos aficionados. Antes de empezar, revisé qué existía ya…»*
+
+---
+
+## 2. Lo que existe
+
+**Qué hiciste.** Búsqueda web de herramientas para aficionados y para profesionales. Para cada una anotaste qué hace, para quién es y con qué parte de tu plan coincide.
+
+**Qué encontraste.**
+
+| Para qué | Herramientas | Para quién |
+|---|---|---|
+| **Planificar** observaciones | Tapir/Swarthmore Transit Finder, servicio de tránsitos del Exoplanet Archive, ExoClock (Ariel), Exoplanet Watch con EXOTIC | aficionados y profesionales |
+| **Priorizar** candidatos | prioridades del TFOP en ExoFOP (de ~5 300 TOIs abiertos, 427 con prioridad máxima) | profesionales (y pro-am) |
+| **Clasificar** | ExoMiner++ (~150 000 señales puntuadas), LEO-Vetter, TRICERATOPS | profesionales |
+| **Buscar e inspeccionar** | SPOC y QLP (tuberías oficiales), Planet Hunters TESS, LATTE | profesionales y ciencia ciudadana |
+
+**Para escribirlo.** Pon la tabla (añade una columna de enlace si quieres) y cuenta cómo buscaste.
+
+---
+
+## 3. Tu dato propio: ¿cuántos candidatos puede observar un aficionado?
+
+**Qué hiciste.** Con los datos de ExoFOP, contaste:
+- **4 813 TOIs sin resolver.**
+- De ellos, **~793 asequibles** para un aficionado: estrella con Tmag < 12 (suficientemente brillante) y profundidad > 3 000 ppm (caída de al menos 0,3 %, detectable con un telescopio pequeño).
+
+**Para escribirlo.** Explica por qué esos criterios son realistas para un telescopio de aficionado (revisa en tus notas de dónde salieron los umbrales y cítalo).
+
+---
+
+## 4. La conclusión: ¿qué aportaría cada idea?
+
+**Qué salió.**
+
+| Idea | Qué existe | Qué aportarías | Veredicto |
+|---|---|---|---|
+| Recomendar qué observar | planificadores + prioridades del TFOP | solo juntarlo para aficionados | sería una integración, no algo nuevo |
+| Informar con probabilidades | ExoMiner++ (PR-AUC ~0,98) | tu modelo da 0,70–0,77 | no aporta |
+| Buscar tránsitos | SPOC, QLP, Planet Hunters | tu detector tocó techo (sección 12) | lo hacen mejor otros |
+
+**Para escribirlo.** Una frase por idea: qué existe, qué aportarías y el veredicto. Es la parte de «no reinventar la rueda».
+
+---
+
+## 5. Lo que sí es tuyo
+
+**Tres aportaciones que no ofrecen las otras herramientas:**
+1. **Portabilidad demostrada:** un modelo que solo usa la curva, medido en telescopios no vistos (sección 07).
+2. **Evaluación prospectiva:** comparar tus predicciones con las de ExoMiner++ y el TFOP sobre candidatos que se resolverán en el futuro (sección 16).
+3. **Explicación en español para no expertos.**
+
+**Para escribirlo.** Formúlalo como **propuesta de valor**: qué ofrece el proyecto que otros no.
+
+---
+
+## 6. La decisión: reorganizar el proyecto
+
+**Qué decidiste.** Reorganizar el resto del proyecto en fases nuevas:
+- **6:** mejora del modelo en TESS.
+- **7:** investigación.
+- **8:** herramienta explicativa para aficionados y astrónomos.
+- **9:** web, ingeniería y documentación.
+
+Posible colaboración con **DIPS Ojos** (Universidad de Oviedo y Sociedad Astronómica Asturiana Omega).
+
+**Para escribirlo.** Preséntalo como una **decisión de producto basada en evidencia**: cambiaste el plan porque los datos (lo que ya existía) lo pedían.
+
+---
+
+## Glosario rápido
+
+- **TOI** (*TESS Object of Interest*): candidato de TESS.
+- **TFOP:** programa de seguimiento de TESS que confirma o descarta candidatos.
+- **ExoFOP:** plataforma donde se comparten los candidatos y sus prioridades.
+- **Tmag:** magnitud (brillo) de la estrella en la banda de TESS; menor = más brillante.
+- **ppm:** partes por millón; 3 000 ppm = 0,3 % de caída de brillo.
 - **Pro-am:** colaboración entre profesionales y aficionados.
 
 ## Datos clave para citar
@@ -60,7 +107,7 @@
 
 ## Figuras
 
-Esta sección no necesita una gráfica: funciona mejor con una **tabla** de herramientas (columnas: qué hace, para quién, con qué parte del plan coincide).
+Esta sección no necesita una gráfica: funciona mejor con una **tabla** de herramientas (puntos 2 y 4).
 
 ## Limitaciones que mencionar
 

@@ -1,66 +1,131 @@
 # Guía para redactar: los ejemplos «sin señal» y los atajos
 
-**Idea central de la sección:** para enseñar al modelo qué es «aquí no hay tránsito» tuviste que fabricar ejemplos con estrellas reales sin candidato. Lo delicado fue evitar que el modelo distinguiera esos ejemplos por cómo se fabricaron (más datos, otra campaña, otro brillo) en lugar de por la ausencia de tránsito. Lo controlaste midiendo los atajos paso a paso.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Para que el modelo aprenda a decir «aquí no hay tránsito», necesitabas ejemplos de estrellas sin tránsito, y los del dataset no servían. Así que **los fabricaste** con estrellas reales sin candidato conocido. Lo difícil fue que el modelo no los distinguiera **por cómo se fabricaron** (más datos, otra campaña, otro brillo) en vez de por la ausencia de tránsito. Para controlarlo, mediste los **atajos** en cada versión y fuiste corrigiendo hasta dejarlos bajos y explicados.
 
-**Por qué se hizo.**
-- El dataset traía una clase NO_SIGNAL, pero sus curvas plegadas eran ceros: inservibles.
-- Sin ejemplos reales de «sin señal», el modelo no puede aprender esa clase.
-- El riesgo al fabricarlos es crear un **atajo**: una diferencia artificial entre clases que el modelo aprovecha para acertar sin aprender física. Un atajo da notas altas en validación y falla en la realidad.
+Si el lector solo se queda con una frase: *«si puedes adivinar la clase sin mirar el tránsito, algo va mal»*.
 
-**Cómo se hizo.**
-- Se tomaron estrellas reales sin ningún candidato conocido. Se descargaron y plegaron exactamente igual que los positivos, con un periodo y una época prestados de un planeta real.
-- En cada versión se pasó un **test de atajo**: un clasificador que solo ve lo que no debería importar (la curva con el tránsito tapado, o los metadatos del proceso). Si separa las clases, hay atajo.
-- Se fue corrigiendo la construcción hasta dejar el atajo en un nivel bajo, explicado y aceptado.
+## Cómo está organizada la sección
 
-**Qué se buscaba conseguir.** Una clase «sin señal» que el modelo solo pudiera reconocer por la ausencia de tránsito.
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-## Qué contar, en orden
+---
 
-1. **Por qué hacen falta negativos** y por qué los del dataset no servían.
-   - **Por dónde tirar:**
-     - Explica que sin negativos el modelo solo sabría decir planeta o FP, nunca «aquí no hay nada».
-     - Cuenta por qué los del dataset no servían y qué atajo introducían.
-2. **Qué es un atajo y cómo se mide** (el test de atajo; AUC 0,5 = sin atajo).
-   - **Por dónde tirar:**
-     - Describe el test: un clasificador que no ve el tránsito intenta adivinar la clase; si lo consigue (AUC lejos de 0,5), hay atajo.
-     - Frase guía: si puedes adivinar la clase sin mirar el tránsito, algo va mal.
-3. **La historia de cómo se quitó el atajo,** paso a paso con la figura de evolución. Es una buena historia de depuración:
-   - Al azar, con todos los sectores: K2 0,90 y TESS 0,83. Causa: los planetas tienen más sectores, porque TESS vuelve a observar lo interesante.
-   - 1 segmento por estrella: TESS 0,70.
-   - Emparejar cada positivo con una estrella del mismo sector y brillo: TESS 0,51.
-   - Efeméride prestada de un planeta del mismo sector: K2 0,84 y TESS 0,55.
-   - El fallo curioso de la campaña 10 de K2: publicada en dos mitades pero numerada como una, dejaba a 18 planetas sin pareja.
-   - **Por dónde tirar:**
-     - Cuéntalo como un diario de depuración: hipótesis → arreglo → nueva cifra, apoyándote en la figura de evolución.
-     - Remarca que cada arreglo vino de entender una causa, no de probar cosas al azar.
-4. **La exclusión por coordenadas:** algunas «estrellas sin señal» eran candidatos de otra misión con otro número de catálogo. Se excluyó todo lo que está a menos de 2″ de un candidato.
-   - **Por dónde tirar:**
-     - Presenta el problema general: el mismo objeto con nombres distintos en catálogos distintos es un fallo típico al cruzar datos.
-5. **Lo que queda** (muestra completa, tránsito tapado):
-   - Planetas frente a sin señal: 0,60 / 0,59 / 0,55 (Kepler / K2 / TESS). Es un atajo débil y real: el **sesgo de detección**, porque los planetas se descubren más en estrellas tranquilas. Se acepta y se declara.
-   - FP frente a sin señal en K2: 0,84. No es atajo, es física (secundarios, variabilidad): el modelo debe aprenderlo.
-   - **Por dónde tirar:**
-     - Distingue atajo (artefacto del proceso de observación) de señal física legítima. Es la idea más madura de la sección.
-     - Explica por qué el sesgo de detección se acepta y se declara en lugar de eliminarse.
-6. **La regla que sale de aquí:** el modelo nunca recibe metadatos del proceso (número de puntos, días de datos, cadencia, número de tránsitos), porque en K2 todavía delatan la clase.
-   - **Por dónde tirar:**
-     - Formúlala como regla de diseño del pipeline y explica por qué es general: cualquier metadato del proceso puede delatar la clase.
-7. **Números finales:** 8 582 negativos (Kepler 6 560, TESS 1 624 y K2 398), uno por cada positivo. Reproducibles byte a byte.
-   - **Por dónde tirar:**
-     - Comenta que la proporción 1:1 no refleja la realidad, donde hay muchísimos más «sin señal» que planetas (enlaza con la sección 11).
-     - Menciona la reproducibilidad byte a byte como práctica de producción (semillas, listas fijas).
-8. **La limitación descubierta después** (puente con BLS): estos negativos son demasiado fáciles; una estrella tranquila con una efeméride prestada da una curva plana. El ruido real que parece un tránsito es otra cosa.
-   - **Por dónde tirar:**
-     - Admítelo como limitación descubierta a posteriori y muestra que el proyecto la detectó y la trató (negativos difíciles, sección 11).
+## 1. Por qué hacen falta ejemplos «sin señal»
 
-## Conceptos que conviene explicar al lector
+**Qué viste.** El dataset traía una clase NO_SIGNAL, pero sus curvas plegadas eran **todo ceros**: inservibles. Además, un modelo podría reconocerlos simplemente porque son ceros (un atajo).
 
-- **Atajo** (*shortcut learning*).
+**Por qué importa.** Sin ejemplos de «sin señal», el modelo solo sabe decir «planeta» o «FP», nunca «aquí no hay nada». En una búsqueda real, la inmensa mayoría de las estrellas no tienen nada.
+
+**Para escribirlo.**
+- Explica para qué sirve la tercera clase.
+- Cuenta por qué los del dataset no servían.
+- Frase para arrancar: *«Un detector útil debe saber decir también que no hay tránsito. El dataset incluía una clase sin señal, pero…»*
+
+---
+
+## 2. Qué es un atajo y cómo lo mediste
+
+**Qué es un atajo.** Una diferencia artificial entre clases que el modelo aprovecha para acertar **sin aprender física**. Da buena nota en validación y falla en la realidad.
+
+Ejemplo: si los planetas tienen curvas más largas que los «sin señal» (porque TESS observa más lo interesante), el modelo puede aprender «curva larga = planeta».
+
+**El test de atajo.** Entrenas un clasificador que solo ve lo que **no debería importar**: la curva con el tránsito tapado, o los metadatos del proceso (número de puntos, días de datos…). Mides su AUC:
+- **AUC ≈ 0,5:** no puede adivinar la clase → no hay atajo.
+- **AUC lejos de 0,5:** adivina la clase sin ver el tránsito → hay atajo.
+
+**Para escribirlo.**
+- Define atajo con un ejemplo.
+- Describe el test en dos frases.
+- Frase guía: *«si puedes adivinar la clase sin mirar el tránsito, algo va mal»*.
+
+---
+
+## 3. La historia de cómo quitaste el atajo
+
+*Es una buena historia de depuración: cuéntala como un diario.*
+
+**Qué hiciste.** Cada versión: medir atajo → entender la causa → arreglar → volver a medir.
+
+| Versión | Atajo (AUC) | Qué pasaba / qué cambiaste |
+|---|---|---|
+| Negativos al azar, con todos los sectores | K2 0,90 · TESS 0,83 | los planetas tienen más sectores de datos, porque TESS vuelve a observar lo interesante |
+| 1 segmento por estrella | TESS 0,70 | igualas la cantidad de datos |
+| Emparejar cada positivo con una estrella del mismo sector y brillo | TESS 0,51 | ahora solo difieren en la señal |
+| Efeméride prestada de un planeta del mismo sector | K2 0,84 · TESS 0,55 | el periodo y momento se toman de un planeta real |
+
+**El fallo curioso de la campaña 10 de K2.** Se publicó en dos mitades pero con un solo número, así que 18 planetas se quedaban sin pareja. Es un buen ejemplo de cómo un detalle de los datos rompe el emparejamiento.
+
+**Para escribirlo.**
+- Apóyate en la figura de evolución.
+- Formato: hipótesis → arreglo → nueva cifra.
+- Remarca que cada arreglo vino de **entender una causa**, no de probar cosas al azar.
+
+---
+
+## 4. Estrellas con dos nombres
+
+**Qué viste.** Algunas «estrellas sin señal» eran en realidad candidatos de **otra misión**, con otro número de catálogo.
+
+**Qué hiciste.** Excluiste todo lo que estuviera a menos de 2″ de cualquier candidato conocido.
+
+**Para escribirlo.** Preséntalo como un problema general: el mismo objeto con nombres distintos en catálogos distintos es un fallo típico al cruzar datos.
+
+---
+
+## 5. Lo que queda: atajo aceptado frente a física legítima
+
+**Qué salió** (muestra completa, tránsito tapado):
+
+| Comparación | AUC (Kepler / K2 / TESS) | ¿Qué es? |
+|---|---|---|
+| Planetas vs sin señal | 0,60 / 0,59 / 0,55 | atajo **débil y real**: el **sesgo de detección** |
+| FP vs sin señal (K2) | 0,84 | **no es atajo**: es física |
+
+- **Sesgo de detección:** los planetas se descubren más fácilmente en estrellas tranquilas (poco ruidosas). Así que «estrella tranquila» se asocia algo a «planeta». No es un error tuyo, es cómo se descubren los planetas. Se **acepta y se declara**.
+- **FP vs sin señal:** los FP tienen cosas fuera del tránsito (eclipses secundarios, variabilidad de la estrella). Eso es física que el modelo **debe** aprender.
+
+**Para escribirlo.**
+- La idea más madura de la sección: distinguir **atajo** (artefacto del proceso) de **señal física legítima**.
+- Explica por qué el sesgo de detección se acepta: quitarlo exigiría negativos menos realistas.
+
+---
+
+## 6. La regla de diseño que sale de aquí
+
+**Qué decidiste.** El modelo **nunca** recibe metadatos del proceso: número de puntos, días de datos, cadencia, número de tránsitos. En K2 todavía delatan la clase.
+
+**Para escribirlo.** Formúlalo como regla general: cualquier dato sobre *cómo se observó* puede delatar la clase; el modelo solo debe ver *lo que se observó*.
+
+---
+
+## 7. Números finales
+
+**Qué salió.** 8 582 negativos (Kepler 6 560, TESS 1 624, K2 398): **uno por cada positivo** (1:1). Reproducibles byte a byte (semillas y listas fijas).
+
+**Para escribirlo.**
+- Comenta que 1:1 **no** refleja la realidad, donde hay muchísimas más estrellas sin nada que planetas (enlaza con la sección 11).
+- Menciona la reproducibilidad como práctica de producción.
+
+---
+
+## 8. La limitación descubierta después (puente con BLS)
+
+**Qué descubriste más tarde.** Estos negativos son **demasiado fáciles**: una estrella tranquila con una efeméride prestada da una curva casi plana. Pero en una búsqueda real, lo que engaña es el **ruido que parece un tránsito**, que es otra cosa.
+
+**Para escribirlo.** Admítelo como limitación descubierta a posteriori y di que el proyecto la detectó y la trató (negativos difíciles, sección 11).
+
+---
+
+## Glosario rápido
+
+- **Atajo** (*shortcut learning*): pista artificial que permite acertar sin aprender lo que importa.
 - **Test de atajo:** tapar lo importante y ver si aún se acierta.
 - **Sesgo de detección:** los planetas son más fáciles de encontrar en estrellas poco ruidosas.
 - **Emparejamiento:** cada negativo comparte sector y brillo con su positivo, para que solo difieran en la señal.
+- **Efeméride:** periodo y momento de un tránsito.
+- **Sector / campaña:** cada periodo de observación de TESS / K2.
 
 ## Datos clave para citar
 
@@ -70,11 +135,11 @@
 
 ## Figuras
 
-**Evolución del atajo** (la figura de la sección):
+**Evolución del atajo** (la figura de la sección, punto 3):
 
 ![Evolución del atajo](../docs/figuras/f27_atajos_evolucion.png)
 
-**Atajo final con el tránsito tapado:**
+**Atajo final con el tránsito tapado** (punto 5):
 
 ![Atajos finales](../docs/figuras/f04_atajos.png)
 

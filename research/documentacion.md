@@ -46,6 +46,8 @@ Se ha obtenido una base de datos de HuggingFace llamada exoplanet-transit-detect
 Al hacer una exploración previa, llegué a la conclusión de que el modelo podía acertar si una curva de tránsito era de un exoplaneta o no
 tan solo mirando las columnas que faltaban o de que misión procedía. Por ello, el proyecto se ha basado únicamente en entrenar el modelo utilizando la curva de luz, quitando el resto de variables.
 
+[https://pressbooks.howardcc.edu/jrip3/chapter/exoplanet-photometry-and-false-positives/]
+
 ### Introducción al problema de fuga de datos
 
 Un modelo solo es tan bueno como los datos con los que aprende. El dataset de partida mezcla tres telescopios muy distintos, con etiquetas de distinto origen y muchas columnas del catálogo de la estrella. Antes de entrenar nada había que responder tres preguntas:

@@ -1,74 +1,143 @@
 # Guía para redactar: análisis de errores, negativos difíciles y triaje en búsqueda
 
-**Idea central de la sección:** en Kepler, los falsos positivos que se escapan son sobre todo de contaminación de una estrella vecina, invisibles en la curva (techo físico). En TESS se escapan binarias, que sí se ven: ahí hay margen. Además, el ruido realista engaña al modelo. Entrenar con negativos difíciles lo hace más robusto en búsqueda, a costa de algo de rendimiento con catálogo. Y el triaje sin efeméride llega al 47 % de recall con un 1 % de falsas alarmas, limitado por BLS.
+## La sección en 30 segundos
 
-## Introducción: por qué y cómo
+Miraste **qué tipo de errores** comete el modelo final, y salieron tres cosas:
+1. **En Kepler**, los FP que se escapan son sobre todo de **contaminación** (la señal viene de una estrella vecina). En la curva son invisibles: es un **techo físico**.
+2. **En TESS** se escapan **binarias**, que sí se ven en la curva: ahí **hay margen de mejora**.
+3. El **ruido realista** engaña al modelo. Entrenar con **negativos difíciles** lo hace más robusto en búsqueda, a cambio de perder algo con catálogo.
 
-**Por qué se hizo.**
-- Una cifra global no dice qué mejorar. Hay que saber qué tipo de error comete el modelo, si se puede arreglar con la curva o no, y cómo se comporta con negativos realistas.
-- También se quería saber si el modelo sirve para buscar sin efeméride, una prioridad que fijaste.
+Además, probaste el modelo para **buscar sin efeméride** (triaje): recupera el **47 %** de los candidatos dejando pasar solo un 1 % de ruido, y el límite es BLS.
 
-**Cómo se hizo.**
-- En validación (el test ya estaba gastado), con la receta final entrenada solo con train.
-- Cada FP se clasificó por su motivo: Robovetter en Kepler y comentarios de ExoFOP en TESS.
-- Se calculó la precisión de «planeta» suponiendo muchas estrellas sin señal por planeta.
-- Experimento de negativos difíciles: se añadió ruido plegado en el pico de BLS como «sin señal».
-- Triaje: se combinaron la SDE de BLS y la CNN y se midió el recall con un 1 % de falsas alarmas.
+Si el lector solo se queda con una frase: *«una cifra global no dice qué mejorar; el tipo de error sí»*.
 
-**Qué se buscaba conseguir.** Saber dónde está el margen de mejora y decidir qué modelo usar en cada caso.
+## Cómo está organizada la sección
 
-## Qué contar, en orden
+Cada punto: **Qué hiciste** · **Por qué** · **Qué salió** · **Para escribirlo**.
 
-1. **Tipos de falso positivo:**
-   - **Binaria** (visible en la curva).
-   - **Contaminación** (invisible): binaria de fondo, centroide desplazado o coincidencia de efemérides.
-   - **No tránsito.**
-   - **Por dónde tirar:**
-     - Explica la taxonomía y por qué la contaminación es invisible en una curva sola: la señal es real, pero viene de otra estrella.
-2. **Kepler:**
-   - Binarias: 88 % de acierto. Contaminación: 60 %, y el 29 % pasa por planeta.
-   - La mitad de los FP que pasan por planeta son de contaminación: el **techo físico**.
-   - **Por dónde tirar:**
-     - Usa una tabla de acierto por tipo de FP y explica qué es el techo físico.
-3. **TESS:**
-   - Las binarias pasan por planeta un 31 % de las veces (9 % en Kepler). **Margen de mejora.**
-   - El modelo no recibe vistas par/impar locales ni del secundario, que es como lo hacen AstroNet-Vetting y ExoMiner.
-   - En test es peor: el 38 % de los FP pasan por planeta.
-   - **Por dónde tirar:**
-     - Compara Kepler con TESS y propone la causa (faltan vistas par/impar y del secundario); enlaza con la sección 15.
-4. **«No tránsito» → «sin señal»:** frontera difusa de las etiquetas.
-   - **Por dónde tirar:**
-     - Si puedes, enseña una curva de ejemplo de cada caso para que se vea la ambigüedad.
-5. **Planeta frente a «sin señal» con prevalencias realistas:**
-   - Con los negativos fáciles, solo el 1–3 % de los «sin señal» pasan por planeta. Pero con 100 «sin señal» por planeta, más de la mitad de los «planetas» serían falsos.
-   - Con ruido realista (picos de BLS), entre el 20 % y el 43 % pasan por planeta.
-   - **Por dónde tirar:**
-     - Haz el cálculo a mano (1–3 % de 100 «sin señal» = 1–3 falsos por cada planeta real).
-     - Lección: la precisión depende de la prevalencia; un buen resultado en un conjunto equilibrado puede ser malo en el cielo real.
-6. **Experimento de negativos difíciles:**
-   - Gana robustez: en Kepler, el ruido como FP baja del 69 % al 3 %; con BLS, el macro-F1 sube unas 0,2.
-   - Pierde con catálogo: −0,03/−0,04.
-   - **Decisión:** el modelo base para señales con efeméride (TOIs); el de negativos difíciles solo para búsqueda.
-   - **Por dónde tirar:**
-     - Preséntalo como compromiso: ningún modelo es el mejor en todo.
-     - Explica la decisión de tener dos modelos según el uso.
-7. **Triaje sin efeméride:**
-   - Métrica: recall de candidatos dejando pasar solo el 1 % del ruido. Explica por qué: en el cielo, el ruido es mayoría.
-   - SDE sola 0,26; CNN con negativos difíciles 0,31; las dos juntas 0,47.
-   - **El límite es BLS:** si encuentra el periodo correcto (68 %), el recall es 0,65; si no, 0,11.
-   - Los 3 mejores picos de BLS no ayudan (0,474 → 0,470).
-   - Esto lleva al detector sin BLS (siguiente sección).
-   - **Por dónde tirar:**
-     - Explica la métrica y por qué refleja la realidad.
-     - Sigue el orden: SDE → CNN → combinación → diagnóstico (el límite es BLS) → motivación de la sección 12.
+Todo se hizo **en validación** (el test ya estaba gastado), con la receta final entrenada solo con train.
 
-## Conceptos que conviene explicar al lector
+---
+
+## 1. Tipos de falso positivo
+
+**Qué hiciste.** Clasificaste cada FP según su motivo oficial: el del Robovetter en Kepler y los comentarios de ExoFOP en TESS.
+
+| Tipo | Qué es | ¿Se ve en la curva? |
+|---|---|---|
+| **Binaria eclipsante** | dos estrellas que se eclipsan | **sí** (forma en V, secundario, par/impar) |
+| **Contaminación** | binaria de fondo, centroide desplazado o coincidencia de efemérides | **no**: la señal es real, pero viene de **otra estrella** |
+| **No tránsito** | la bajada no tiene forma de tránsito | a veces |
+
+**Por qué la contaminación es invisible.** La curva mezcla la luz de la estrella objetivo con la de una vecina. Si la vecina es una binaria, su eclipse aparece diluido en la curva y parece exactamente un planeta pequeño. Solo se delata mirando **dónde** está la luz (centroide), no **cuánta** hay.
+
+**Para escribirlo.** Tabla + la explicación de por qué la contaminación es invisible.
+
+---
+
+## 2. Kepler: el techo físico
+
+**Qué salió.**
+- Binarias: **88 %** de acierto.
+- Contaminación: **60 %**, y el **29 %** pasa por planeta.
+- La **mitad** de los FP que pasan por planeta son de contaminación.
+
+**Qué significa.** Esos errores **no se pueden arreglar** mirando solo la curva, por bueno que sea el modelo. Eso es el **techo físico**.
+
+**Para escribirlo.** Tabla de acierto por tipo y definición de techo físico.
+
+---
+
+## 3. TESS: aquí sí hay margen
+
+**Qué salió.**
+- Las binarias pasan por planeta el **31 %** de las veces (en Kepler, el 9 %).
+- En test es peor: el **38 %** de los FP pasan por planeta.
+
+**Causa probable.** El modelo no recibe vistas específicas de **par/impar** (comparar los tránsitos pares con los impares) ni del **eclipse secundario**. AstroNet-Vetting y ExoMiner sí las usan. Con pocos tránsitos (TESS), esas diferencias se pierden en la vista global.
+
+**Para escribirlo.** Compara Kepler con TESS, propone la causa y enlaza con la sección 15 (donde se atacó esto).
+
+---
+
+## 4. «No tránsito» → «sin señal»
+
+**Qué salió.** Muchos FP de tipo «no tránsito» el modelo los clasifica como «sin señal».
+
+**Qué significa.** No es del todo un error: la frontera entre esas dos etiquetas es difusa (ambas dicen «aquí no hay un tránsito real»).
+
+**Para escribirlo.** Si puedes, enseña una curva de ejemplo de cada caso para que se vea la ambigüedad.
+
+---
+
+## 5. Lo que pasaría en el cielo real (prevalencia)
+
+**El problema.** En tus datos hay **un «sin señal» por cada positivo** (1:1). En el cielo real hay **muchísimas** más estrellas sin nada que planetas.
+
+**El cálculo a mano.**
+- Con los negativos fáciles, solo el **1–3 %** de los «sin señal» pasan por planeta. Parece poco.
+- Pero si hay **100 «sin señal» por cada planeta**, el 1–3 % son **1–3 falsos por cada planeta real** → más de la mitad de los «planetas» que da el modelo serían falsos.
+- Y con ruido realista (picos de BLS), no es el 1–3 %, sino entre el **20 % y el 43 %**.
+
+**Lección.** La precisión depende de la **prevalencia**. Un buen resultado en un conjunto equilibrado puede ser malo en el cielo real.
+
+**Para escribirlo.** Haz el cálculo en el texto, paso a paso; es muy ilustrativo.
+
+---
+
+## 6. Negativos difíciles
+
+**Qué hiciste.** Reentrenaste añadiendo como «sin señal» **ruido plegado en el pico de BLS** (justo lo que engañaba al modelo en la sección 09).
+
+**Qué salió.**
+
+| | Efecto de los negativos difíciles |
+|---|---|
+| Ruido que pasa por FP (Kepler) | 69 % → **3 %** |
+| Macro-F1 con efeméride de BLS | **sube ~0,2** |
+| Macro-F1 con efeméride de catálogo | **baja 0,03–0,04** |
+
+**Qué decidiste.** **Dos modelos según el uso:**
+- **Modelo base** → señales con efeméride de catálogo (TOIs).
+- **Modelo con negativos difíciles** → búsqueda sin catálogo.
+
+**Para escribirlo.** Preséntalo como compromiso: ningún modelo es el mejor en todo. Explica por qué tener dos.
+
+---
+
+## 7. Triaje sin efeméride
+
+**Qué es el triaje.** Usar el sistema para **ordenar** muchas estrellas y quedarte con las más prometedoras, sin catálogo.
+
+**La métrica.** **Recall con un 1 % de falsas alarmas:** de los candidatos reales, cuántos recuperas si solo dejas pasar el 1 % del ruido. Se elige así porque en el cielo **el ruido es mayoría**: no te puedes permitir dejar pasar mucho.
+
+**Qué salió.**
+
+| Método | Recall con 1 % de falsas alarmas |
+|---|---|
+| SDE de BLS sola | 0,26 |
+| CNN con negativos difíciles | 0,31 |
+| **Las dos combinadas** | **0,47** |
+
+**El diagnóstico: el límite es BLS.**
+- Si BLS encuentra el periodo correcto (68 % de las veces): recall **0,65**.
+- Si no: recall **0,11**.
+- Usar los 3 mejores picos de BLS en vez de 1 no ayuda (0,474 → 0,470).
+
+Esto motiva la siguiente sección: un detector que no dependa de BLS.
+
+**Para escribirlo.** Sigue el orden: métrica → SDE → CNN → combinación → diagnóstico → puente a la sección 12.
+
+---
+
+## Glosario rápido
 
 - **Techo físico:** errores imposibles de arreglar con la información disponible.
-- **Prevalencia y precisión:** con muchas estrellas sin señal, incluso un error pequeño produce muchos falsos positivos.
-- **Negativos difíciles** (*hard negatives*).
-- **Triaje.**
-- **Recall con falsas alarmas fijas.**
+- **Contaminación:** la señal viene de una estrella vecina, no de la objetivo.
+- **Prevalencia:** proporción real de cada clase.
+- **Negativos difíciles** (*hard negatives*): ejemplos negativos que se parecen mucho a positivos.
+- **Triaje:** ordenar muchos casos para revisar primero los más prometedores.
+- **Recall con falsas alarmas fijas:** cuántos positivos recuperas si solo permites un % dado de falsas alarmas.
 
 ## Datos clave para citar
 
@@ -76,15 +145,15 @@ Contaminación en Kepler: 60 % de acierto, 29 % → planeta · binarias de TESS 
 
 ## Figuras
 
-**Tipos de falso positivo en el modelo final:**
+**Tipos de falso positivo en el modelo final** (puntos 1–3):
 
 ![Errores por tipo](../docs/figuras/f19_errores_tipo_final.png)
 
-**Negativos difíciles: catálogo frente a BLS:**
+**Negativos difíciles: catálogo frente a BLS** (punto 6):
 
 ![Negativos difíciles](../docs/figuras/f18_negativos_dificiles.png)
 
-**Triaje sin efeméride** (las barras superiores son las de esta sección; las de abajo, de la siguiente):
+**Triaje sin efeméride** (punto 7; las barras superiores son de esta sección y las de abajo, de la siguiente):
 
 ![Triaje](../docs/figuras/f20_triaje.png)
 
